@@ -4,43 +4,96 @@ This repository demonstrates TensorRT inference with OpenAI's Whisper model for 
 
 ## Supported Models
 
-- [Whisper (automatic speech recognition)](https://huggingface.co/openai/whisper-large-v2)
-  - openai/whisper-large-v2
-  - ~openai/whisper-large-v3~
+- [Whisper (automatic speech recognition)](https://huggingface.co/openai/whisper-large-v3)
+  - openai/whisper-large-v3 (128 mel bins, 32 decoder layers)
+  - openai/whisper-large-v3-turbo (128 mel bins, 4 decoder layers)
+  - openai/whisper-large-v2: archived results in [README_v2.md](README_v2.md)
+- Benchmark only (not converted by this repo): [nvidia/parakeet-tdt-0.6b-v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), [CohereLabs/cohere-transcribe-2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) and its Nano variant, see [benchmark/asr_models/](benchmark/asr_models/README.md)
 
 ## Backend Comparison
 
-whisper-large-v2, batch 1, greedy, same log-mel input for every backend, measured on an idle A100-SXM4-80GB (2026-10-23/24). E2E p50 is encoder plus full decoding. Details and reproduction steps are in [benchmark/README.md](benchmark/README.md).
+Batch 1, greedy, same log-mel input for every backend, measured back to back on one idle A100-SXM4-80GB (GPU 0, 2026-12-18, no other process on the GPU). E2E p50 is encoder plus full decoding. Details and reproduction steps are in [benchmark/README.md](benchmark/README.md).
 
-- EN: librispeech dummy sample, 5.9s audio, 22 tokens
-- KO: first 30s of `notebooks/korean_news.mp4`, 126 tokens
+- EN: librispeech dummy sample, 5.9s audio, 23 tokens
+- KO: first 30s of `notebooks/korean_news.mp4`, 124 tokens
+
+### whisper-large-v3
 
 | Group | Backend | Precision | Encoder p50 (ms) | E2E EN p50 (ms) | E2E KO p50 (ms) | vs HF FP16 (EN / KO) | Text == HF |
 |---|---|---|---|---|---|---|---|
-| baseline | HF transformers `generate` (KV cache) | FP16 | 49.0 | 562.2 | 2712.5 | 1.0x / 1.0x | ✅ |
-| legacy | `torch.compile(encoder, backend="torch_tensorrt")` + HF decoder | FP16 | 201.0 | 707.8 | 2911.0 | 0.8x / 0.9x | ✅ |
-| legacy | NNDF TensorRT (non-KV, ONNX opset 12) | FP16 | 41.5 | 244.3 | 1092.0 | 2.3x / 2.5x | ✅ |
-| legacy | Custom TRT v1 following the NNDF flow (KV cache, opset 17, `Whisper/trt_kv.py`) | FP16 | 16.9 | 194.8 | 1043.7 | 2.9x / 2.6x | ✅ |
-| legacy | Custom TRT v2 (+ static shapes, on-GPU greedy loop, CUDA graph) | FP16 | 17.3 | 163.1 | 724.2 | 3.4x / 3.7x | ✅ |
-| current | CTranslate2 4.8.3 | FP16 | 57.3 | 197.0 | 802.1 | 2.9x / 3.4x | ✅ |
-| current | CTranslate2 4.8.3 | INT8 + FP16 | 60.3 | 261.6 | 1126.3 | 2.1x / 2.4x | ✅ |
-| current | **TensorRT-LLM 1.2.1** (C++ runtime) | FP16 | - | **113.1** | **548.4** | **5.0x / 4.9x** | ✅ |
-| current | TensorRT-LLM 1.2.1 (C++ runtime) | INT8 weight-only | - | 124.6 | 579.9 | 4.5x / 4.7x | ✅ |
+| baseline | HF transformers `generate` (KV cache) | FP16 | 47.6 | 575.1 | 2643.7 | 1.0x / 1.0x | ✅ |
+| legacy | `torch.compile(encoder, backend="torch_tensorrt")` + HF decoder | FP16 | 200.7 | 739.4 | 2849.4 | 0.8x / 0.9x | ✅ |
+| legacy | NNDF TensorRT (non-KV, ONNX opset 12) | FP16 | 41.8 | 245.9 | 1100.2 | 2.3x / 2.4x | ❌ EN: one comma missing |
+| legacy | Custom TRT v1 following the NNDF flow (KV cache, opset 17, `Whisper/trt_kv.py`) | FP16 | 17.9 | 207.6 | 1050.4 | 2.8x / 2.5x | ✅ |
+| legacy | Custom TRT v2 (+ static shapes, on-GPU greedy loop, CUDA graph) | FP16 | 17.7 | 156.6 | 654.6 | 3.7x / 4.0x | ✅ |
+| current | CTranslate2 4.8.3 | FP16 | 57.3 | 204.1 | 799.6 | 2.8x / 3.3x | ✅ |
+| current | CTranslate2 4.8.3 | INT8 + FP16 | 59.0 | 270.3 | 1109.0 | 2.1x / 2.4x | ✅ |
+| current | **TensorRT-LLM 1.2.1** (C++ runtime) | FP16 | - | **124.4** | 572.0 | **4.6x** / 4.6x | ✅ |
+| current | **TensorRT-LLM 1.2.1** (C++ runtime) | INT8 weight-only | - | **123.2** | **565.6** | **4.7x / 4.7x** | ✅ |
+
+### whisper-large-v3-turbo
+
+| Group | Backend | Precision | Encoder p50 (ms) | E2E EN p50 (ms) | E2E KO p50 (ms) | vs HF FP16 (EN / KO) | Text == HF |
+|---|---|---|---|---|---|---|---|
+| baseline | HF transformers `generate` (KV cache) | FP16 | 48.5 | 133.1 | 448.7 | 1.0x / 1.0x | ✅ |
+| legacy | `torch.compile(encoder, backend="torch_tensorrt")` + HF decoder | FP16 | 202.1 | 280.3 | 589.0 | 0.5x / 0.8x | ✅ |
+| legacy | NNDF TensorRT (non-KV, ONNX opset 12) | FP16 | 41.7 | 84.1 | 248.2 | 1.6x / 1.8x | ✅ |
+| legacy | Custom TRT v1 following the NNDF flow (KV cache, opset 17, `Whisper/trt_kv.py`) | FP16 | 17.7 | 44.9 | 173.6 | 3.0x / 2.6x | ✅ |
+| legacy | **Custom TRT v2** (+ static shapes, on-GPU greedy loop, CUDA graph) | FP16 | **15.5** | **37.7** | **116.9** | **3.5x / 3.8x** | ✅ |
+| current | CTranslate2 4.8.3 | FP16 | 56.0 | 77.7 | 169.4 | 1.7x / 2.6x | ✅ |
+| current | CTranslate2 4.8.3 | INT8 + FP16 | 59.2 | 89.8 | 220.1 | 1.5x / 2.0x | ✅ |
+| current | TensorRT-LLM 1.2.1 (C++ runtime) | FP16 | - | 38.6 | 132.7 | 3.5x / 3.4x | ✅ |
+| current | TensorRT-LLM 1.2.1 (C++ runtime) | INT8 weight-only | - | 41.7 | 135.7 | 3.2x / 3.3x | ✅ |
 
 "Custom TRT v1/v2" follow the NNDF notebook flow (HF → ONNX → TRT engine → greedy) on the same TensorRT 8.6, but the code is new. The original NNDF KV-cache path mixed BART/T5 code and did not run.
 
-Why each backend is slower than TensorRT-LLM FP16, per profile (KO, 126 tokens):
+Notes:
 
-| Backend | ΔE2E vs TRT-LLM | Main cause |
-|---|---|---|
-| Custom TRT v2 | +176 ms | Decoder GEMMs run as **FP32** cuBLAS GEMV, so each token reads 3.2 GB of weights instead of 1.6 GB (2.5 vs 1.6 ms/token). Fused LayerNorm/residual pieces are split twice as finely, and cross-K is transposed every step. CPU wait is lower than TRT-LLM's (0.17 vs 0.63 ms/token) |
-| CTranslate2 FP16 | +254 ms | Unfused elementwise, LayerNorm and softmax kernels (~900 kernels/token) plus launch overhead |
-| Custom TRT v1 | +495 ms | Tensor-core 32x32 GEMM tiles and `mha_v2` for a single query, dynamic-shape enqueue (4 ms/step), `.item()` sync every step |
-| NNDF non-KV | +544 ms | No KV cache, so self-attention and the cross K/V projection are recomputed every step |
-| HF transformers | +2164 ms | Python op dispatch: the GPU waits on the CPU for 72% of the time |
-| `torch_tensorrt` encoder | +2363 ms | Same decoder as HF. In Torch-TensorRT 1.4.0 `aten.mm/bmm` are unsupported, so encoder matmuls stay FP32 |
+- v3 and turbo keep their suppress rules in `generation_config.json`, not `config.json`. Every backend applies the same rules (`benchmark/common.py`), and TensorRT-LLM gets them as `bad_words_list`. Without that, TensorRT-LLM puts a stray `"` in front of the v3 EN output.
+- NNDF non-KV on v3 EN drops one comma, an FP16 near-tie on that token. Turbo and KO match HF.
+- The per-backend cause analysis (nsys, torch profiler, cProfile) has not been redone for v3 yet. The large-v2 analysis is in [README_v2.md](README_v2.md) and [benchmark/profiling/README.md](benchmark/profiling/README.md). v3 has the same 32-layer decoder, so the same causes are expected, but this is not re-measured.
 
-Full breakdown with kernel and function evidence (nsys, torch profiler, cProfile): [benchmark/profiling/README.md](benchmark/profiling/README.md).
+### Throughput (batch 64)
+
+Same 512 LibriSpeech test-clean utterances (1.14 h, mean 8 s) for every model, batch 64, idle A100. RTFx = audio duration / processing time, including feature extraction.
+
+| Model | HF transformers | CTranslate2 FP16 | TensorRT-LLM FP16 (batch 64 engine) |
+|---|---:|---:|---:|
+| whisper-large-v3 | 156.5 | 91.5 | **199.0** |
+| whisper-large-v3-turbo | **299.2** | 117.8 | 281.7 |
+
+Whisper pads every clip to 30 s, and turbo keeps the full 32-layer encoder, so batched throughput is bound by the encoder and the backend matters much less than at batch 1.
+
+### Other ASR models: Parakeet TDT and Cohere Transcribe
+
+Same EN/KO audio and the same throughput set as above. Parakeet TDT v3 does not support Korean. "Same" means identical text to the reference backend (Parakeet: NeMo FP32, Cohere: HF transformers). Code and setup: [benchmark/asr_models/](benchmark/asr_models/README.md).
+
+| Model | Backend | Precision | E2E EN p50 (ms) | E2E KO p50 (ms) | RTFx (batch 64) | Text |
+|---|---|---|---:|---:|---:|---|
+| parakeet-tdt-0.6b-v3 | NeMo 2.6.0 | FP32 | 52.2 | - | 315.7 | reference |
+| parakeet-tdt-0.6b-v3 | NeMo 2.6.0 | BF16 | 70.1 | - | 969.3 | same |
+| parakeet-tdt-0.6b-v3 | HF transformers 5.27.1 | BF16 | 102.8 | - | 360.4 | same |
+| parakeet-tdt-0.6b-v3 | **fast-gpu-asr 0.3.0** | BF16 | **9.5** | - | **1,958.1** | same |
+| cohere-transcribe-2.0 | HF transformers 5.27.1 | BF16 | 368.9 | 1,970.2 | 178.5 | reference |
+| cohere-transcribe-2.0 | **fast-gpu-asr 0.3.0** | BF16 | **34.4** | **174.2** | **781.7** | same |
+| cohere-transcribe-2.0-nano | HF transformers 5.27.1 | BF16 | 237.9 | 1,489.5 | 292.7 | reference |
+| cohere-transcribe-2.0-nano | **fast-gpu-asr 0.3.0** | BF16 | **17.0** | **89.2** | **2,085.2** | 1 KO word differs (CER 0.006) |
+
+fast-gpu-asr runs on TensorRT 11 with CUDA graphs and custom decode kernels. On A100 there is no FP8, so Cohere runs in BF16. vLLM was not tested because Cohere Transcribe 2.0 is only supported through a dedicated Docker image.
+
+### Top-5: accuracy and speed
+
+Accuracy is cited, not measured. English: average WER over 9 sets on the [Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard) v1.19.1 (15 Dec 2026). Korean: FLEURS CER from the [Cohere Transcribe 2.0 model card](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) (Cohere's own runs). Speed is our A100 measurement with each model's fastest backend. Sources: [benchmark/asr_models/published_accuracy.json](benchmark/asr_models/published_accuracy.json).
+
+Ranking: grouped by English WER (< 6%, 6–8%, ≥ 8%), then by throughput within a group.
+
+| Rank | Model | EN WER % | KO CER % | E2E EN p50 (ms) | E2E KO p50 (ms) | RTFx (batch 64) | Fastest backend |
+|---:|---|---:|---:|---:|---:|---:|---|
+| 1 | cohere-transcribe-2.0-nano | 5.77 | 2.67 | 17.0 | 89.2 | 2,085.2 | fast-gpu-asr BF16 |
+| 2 | cohere-transcribe-2.0 | **4.97** | **2.28** | 34.4 | 174.2 | 781.7 | fast-gpu-asr BF16 |
+| 3 | parakeet-tdt-0.6b-v3 | 7.04 | n/a (no Korean) | **9.5** | - | 1,958.1 | fast-gpu-asr BF16 |
+| 4 | whisper-large-v3-turbo | 8.75 | not reported | 37.7 | 116.9 | 299.2 | latency: custom TRT v2 / throughput: HF |
+| 5 | whisper-large-v3 | 8.24 | 2.69 | 123.2 | 565.6 | 199.0 | TensorRT-LLM (INT8 latency, FP16 throughput) |
 
 ## Setup
 
@@ -83,7 +136,10 @@ Tested with Python 3.8 (conda env `trt`) and NVIDIA driver 580, no Docker needed
 │   └── korean_news.mp4 # Sample audio/video file
 ├── benchmark           # Backend comparison: HF, Torch-TensorRT, NNDF TRT, custom TRT v1/v2, CTranslate2, TensorRT-LLM
 │   ├── nndf_legacy/ ct2/ trtllm/   # one folder per backend (each with requirements.txt and README)
-│   ├── profiling/      # nsys / torch profiler / cProfile per backend
+│   ├── asr_models/     # Parakeet TDT / Cohere Transcribe (NeMo, HF, fast-gpu-asr) + Whisper throughput + Top-5
+│   ├── fast_gpu_asr/   # Whisper port onto fast-gpu-asr's decoder (record only, not in the tables)
+│   ├── results/        # <variant or model>/*.json, RESULTS.md, ASR_MODELS.md
+│   ├── profiling/      # nsys / torch profiler / cProfile per backend (large-v2/ for now)
 │   └── experiments/    # standalone experiments behind the numbers in the docs
 ├── archived_models     # Other models (BART, GPT2, T5, NNDF)
 └── run.py             # main entry script
@@ -196,36 +252,28 @@ Other TensorRT inference examples (BART, GPT2, T5, NNDF) have been moved to `arc
 
 ## Conclusion
 
-**Best: TensorRT-LLM 1.2.1 FP16, about 5x faster than HF transformers with identical output text** (whisper-large-v2, batch 1, greedy, idle A100).
+**Whisper large-v3: TensorRT-LLM 1.2.1 is fastest, about 4.6–4.7x faster than HF transformers with identical text.** FP16 and INT8 weight-only are within 1%. Custom TRT v2 on plain TensorRT 8.6 is next (4.0x on KO).
 
-| Rank | Backend | E2E KO 30s (126 tokens) | vs HF FP16 | Decoder time per token |
-|---|---|---|---|---|
-| 1 | **TensorRT-LLM FP16** | **548 ms** | **4.9x** | **4.17 ms** |
-| 2 | TensorRT-LLM INT8 weight-only | 580 ms | 4.7x | 4.40 ms |
-| 3 | Custom TensorRT v2 (TRT 8.6, static shapes + CUDA graph) | 724 ms | 3.7x | 5.55 ms |
-| 4 | CTranslate2 FP16 | 802 ms | 3.4x | 5.9 ms |
-| 5 | Custom TensorRT v1 (TRT 8.6, KV cache) | 1044 ms | 2.6x | 8.15 ms |
-| 6 | NNDF TensorRT (non-KV) | 1092 ms | 2.5x | 8.3 ms |
-| 7 | CTranslate2 INT8 | 1126 ms | 2.4x | 8.4 ms |
-| - | HF transformers FP16 (baseline) | 2712 ms | 1.0x | 21.1 ms |
-| - | `torch.compile(backend="torch_tensorrt")` (Torch-TensorRT 1.4.0) | 2911 ms | 0.9x | 21.3 ms |
+**Whisper large-v3-turbo: Custom TRT v2 is fastest (KO 117 ms, 3.8x), ahead of TensorRT-LLM FP16 (133 ms).** With only 4 decoder layers, decoding is cheap and the encoder takes a large share. v2 has the fastest encoder (15.5 ms).
 
-**Why TensorRT-LLM wins.** Batch-1 decoding reads all ~1.6 GB of decoder weights for every token, so it is bound by memory bandwidth and per-step overhead. TensorRT-LLM does best on all three fronts:
+| Rank | large-v3 backend | E2E KO 30s | vs HF | large-v3-turbo backend | E2E KO 30s | vs HF |
+|---|---|---|---|---|---|---|
+| 1 | **TensorRT-LLM INT8 weight-only** | **566 ms** | **4.7x** | **Custom TRT v2** | **117 ms** | **3.8x** |
+| 2 | TensorRT-LLM FP16 | 572 ms | 4.6x | TensorRT-LLM FP16 | 133 ms | 3.4x |
+| 3 | Custom TRT v2 | 655 ms | 4.0x | TensorRT-LLM INT8 weight-only | 136 ms | 3.3x |
+| 4 | CTranslate2 FP16 | 800 ms | 3.3x | CTranslate2 FP16 | 169 ms | 2.6x |
+| 5 | Custom TRT v1 | 1050 ms | 2.5x | Custom TRT v1 | 174 ms | 2.6x |
+| 6 | NNDF TensorRT (non-KV) | 1100 ms | 2.4x | CTranslate2 INT8 | 220 ms | 2.0x |
+| 7 | CTranslate2 INT8 | 1109 ms | 2.4x | NNDF TensorRT (non-KV) | 248 ms | 1.8x |
+| - | HF transformers FP16 (baseline) | 2644 ms | 1.0x | HF transformers FP16 (baseline) | 449 ms | 1.0x |
+| - | Torch-TensorRT 1.4.0 `torch.compile` | 2849 ms | 0.9x | Torch-TensorRT 1.4.0 `torch.compile` | 589 ms | 0.8x |
 
-1. **GEMM:** an M=1-specific CUDA-core GEMV (`cudaCoreGemm`) reaches ~1.0 TB/s, which is 1.59 ms/token.
-2. **Attention:** a single fused decoding kernel (`masked_multihead_attention`) takes 1.11 ms/token.
-3. **Overhead:** it launches the fewest kernels (418/token), and its C++ runtime leaves the GPU waiting only 0.63 ms/token.
-
-**Plain TensorRT was still worth it.**
-
-- Every TensorRT engine path beat HF by 2.5–3.7x.
-- On the same TensorRT 8.6, changing only how the engine is driven (v1 → v2: static shapes, on-GPU greedy loop, CUDA graph) made decoding 1.44x faster.
-- v2 overtook CTranslate2 and has the lowest CPU overhead of all backends (0.17 ms/token). It also has the fastest encoder (17 ms vs 23 ms for TensorRT-LLM).
-- Its remaining gap to TensorRT-LLM (+1.38 ms/token) comes mostly from decoder GEMMs running in FP32 (twice the weight bytes) and a per-step cross-K transpose. Both are fixable.
+**Across models:** if Whisper is not required, Parakeet TDT v3 (English and European languages) and Cohere Transcribe 2.0 (14 languages including Korean) on fast-gpu-asr are both more accurate on the published English benchmarks and much faster. They have 3–13x lower batch-1 latency than the best Whisper large-v3 backend, and 4–10x higher batched throughput.
 
 **What did not help:**
 
-- INT8 at batch 1 was no faster: CTranslate2 INT8 was slower than FP16, and TensorRT-LLM weight-only INT8 was about the same.
+- INT8 at batch 1 brought little: CTranslate2 INT8 was slower than FP16, and TensorRT-LLM weight-only INT8 was within 1% of FP16 on large-v3 and 2–8% slower on turbo.
 - Torch-TensorRT 1.4.0 `torch.compile` was slower than eager. `aten.mm/bmm` are unsupported, and the decoder recompiles every step.
+- Porting Whisper onto fast-gpu-asr's decoder (`benchmark/fast_gpu_asr/`) worked but was slower than TensorRT-LLM, so it is not in the tables.
 
-Details: [benchmark/README.md](benchmark/README.md) · profiling evidence: [benchmark/profiling/README.md](benchmark/profiling/README.md)
+Details: [benchmark/README.md](benchmark/README.md) · experiment log: [benchmark/EXPERIMENTS.md](benchmark/EXPERIMENTS.md) · large-v2 results and profiling-based cause analysis: [README_v2.md](README_v2.md)

@@ -1,0 +1,44 @@
+{
+  "name": "fast_gpu_asr",
+  "precision": "fp16",
+  "variant": "openai/whisper-large-v2",
+  "time": "2026-12-17T15:46:59",
+  "gpu_index": "0",
+  "nvidia_smi": "NVIDIA A100-SXM4-80GB, 6245 MiB, 81920 MiB, 100 %",
+  "samples": {
+    "en": {
+      "text": " Mr. Quilter is the apostle of the middle classes, and we are glad to welcome his gospel.",
+      "n_tokens": 23,
+      "encoder": {
+        "p50": 14.08038754016161,
+        "p99": 14.372843280434608,
+        "min": 14.003315940499306
+      },
+      "e2e": {
+        "p50": 246.52604199945927,
+        "p99": 248.15249076113105,
+        "min": 245.7713559269905
+      },
+      "match_hf": false,
+      "cer_vs_hf": 0.014084507042253521
+    },
+    "ko": {
+      "text": " 제6호 태풍 카누는 여전히 매우 강한 세력을 유지한 채 북서지나고 있습니다. 하지만 이동 속도가 점점 느려져 거의 정체하는 모습입니다. 태풍은 동중국해에 머물다 동쪽으로 방향을 급격히 틀어 이동할 걸로 보입니다. 속도도 조금씩 빨라지며 다음 주 초중반에는 일본 규슈 남쪽 해상까지 진출하겠습니다. 세력도 크게 약화하지는 않을 전망입니다.",
+      "n_tokens": 125,
+      "encoder": {
+        "p50": 14.069478027522564,
+        "p99": 14.454808048903942,
+        "min": 13.966558501124382
+      },
+      "e2e": {
+        "p50": 936.7764890193939,
+        "p99": 938.3736262656748,
+        "min": 935.9699413180351
+      },
+      "match_hf": true,
+      "cer_vs_hf": 0.0
+    }
+  },
+  "env": "conda fast_gpu_asr (py3.12, fast-gpu-asr 0.3.0, TensorRT 11.5.0.63, cupy 14.2.0)",
+  "note": "Whisper는 fast-gpu-asr 미지원 -> AED 런타임/decode attention 플러그인에 맞춰 직접 export (head_dim 64 -> 128 zero padding)"
+}

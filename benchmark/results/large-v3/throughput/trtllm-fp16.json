@@ -1,0 +1,22 @@
+{
+  "variant": "openai/whisper-large-v3",
+  "name": "trtllm",
+  "precision": "fp16",
+  "env": "conda trtllm (tensorrt_llm 1.2.1, torch 2.9.1+cu130)",
+  "time": "2026-12-18T04:02:21",
+  "gpu_index": "0",
+  "nvidia_smi": "NVIDIA A100-SXM4-80GB, 47129 MiB, 81920 MiB, 0 %",
+  "other_processes": [],
+  "throughput": {
+    "batch_size": 64,
+    "n_clips": 512,
+    "audio_sec": 4104.27525,
+    "wall_sec": 20.619865745306015,
+    "rtfx": 199.04471254543995,
+    "first_texts": [
+      " Concord returned to its place amidst the tents.",
+      " The English forwarded to the French baskets of flowers of which they had made a plentiful provision to greet the arrival of the young princess. The French in return invited the English to a supper which was to be given the next day.",
+      " Congratulations were poured in upon the princess everywhere during her journey."
+    ]
+  }
+}

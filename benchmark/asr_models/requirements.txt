@@ -1,0 +1,21 @@
+# conda env `cohere_asr`: Cohere Transcribe 2.0 / Parakeet TDT의 HF transformers 백엔드, Whisper HF 처리량
+#   conda create -n cohere_asr python=3.11 && conda activate cohere_asr
+#   pip install -r benchmark/asr_models/requirements.txt
+# Cohere Transcribe 2는 transformers>=5.27.0 + Python 3.11 이상 필요 (모델 카드).
+# Tested 2026-12-17: NVIDIA driver 580 (CUDA 13.0), A100 80GB
+transformers[torch,audio]==5.27.1
+# 위 패키지가 끌어오는 버전
+torch==2.15.0
+torchaudio==2.11.1
+accelerate==1.16.0
+tokenizers==0.23.3
+safetensors==0.8.0
+huggingface_hub==2.7.0
+numpy==2.4.6
+soundfile==0.14.0
+#
+# 다른 백엔드는 기존 env를 쓴다:
+#   nemo          Parakeet NeMo (nemo_toolkit 2.6.0, torch 2.9.1). 2026-12-17에 typing_extensions가 빠져 있어서
+#                 pip install "typing_extensions~=4.14.0" 로 채웠다 (selenium 4.35가 ~=4.14.0 요구).
+#   fast_gpu_asr  fast-gpu-asr 0.3.0 (benchmark/fast_gpu_asr/requirements.txt)
+#   ct2, trtllm   Whisper 처리량 (benchmark/ct2, benchmark/trtllm README)

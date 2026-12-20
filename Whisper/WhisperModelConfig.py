@@ -463,3 +463,24 @@ class WhisperModelTRTConfig(NNConfig):
             WhisperModelTRTConfig.NETWORK_DECODER_SEGMENT_NAME: decoder_outputs,
             WhisperModelTRTConfig.NETWORK_ENCODER_SEGMENT_NAME: encoder_outputs,
         }
+
+
+# large-v3 / large-v3-turbo (2026-12): 구조는 large-v2와 같고 128-mel, vocab 51866(<|yue|> 추가),
+# turbo는 디코더 4층. 모델별 표는 large-v2 값을 복사하고 다른 값만 바꾼다.
+# SUPPRESS_TOKENS / BEGIN_SUPPRESS_TOKENS / FORCED_DECODER_IDS 상수는 v2 값이며 이 저장소에서는 쓰지 않는다
+# (benchmark/common.py의 generation_rules가 generation_config.json에서 읽는다).
+def _add_v3_variants():
+    cfg = WhisperModelTRTConfig
+    v2 = "openai/whisper-large-v2"
+    for variant, decoder_layers in (("openai/whisper-large-v3", 32), ("openai/whisper-large-v3-turbo", 4)):
+        if variant in cfg.TARGET_MODELS:
+            continue
+        cfg.TARGET_MODELS.append(variant)
+        for table in (cfg.MAX_ENCODER_WORKSPACE_MB, cfg.MAX_DECODER_WORKSPACE_MB, cfg.MAX_SEQUENCE_LENGTH, cfg.ENCODER_HIDDEN_SIZE,
+                      cfg.MIN_OUTPUT_LENGTH, cfg.MAX_OUTPUT_LENGTH, cfg.NUMBER_OF_HEADS):
+            table[variant] = table[v2]
+        cfg.NUM_DECODER_LAYERS[variant] = decoder_layers
+        cfg.VOCAB_SIZE[variant] = 51866
+
+
+_add_v3_variants()

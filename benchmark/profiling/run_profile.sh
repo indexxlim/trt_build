@@ -1,22 +1,25 @@
 #!/usr/bin/env bash
 # 백엔드별로 한국어 샘플 E2E 1회(warmup 2회 뒤)를 nsys + cProfile로 프로파일링한다.
-#   GPU=4 bash benchmark/profiling/run_profile.sh            # 전부
+#   GPU=4 bash benchmark/profiling/run_profile.sh            # 전부 (large-v3)
 #   GPU=4 bash benchmark/profiling/run_profile.sh ct2-float16 # 하나만
-# 결과: benchmark/profiling/<tag>/{nsys.nsys-rep, nsys_*.csv, cprofile.txt}, 요약은 analyze.py
+#   WHISPER_VARIANT=large-v3-turbo GPU=4 bash benchmark/profiling/run_profile.sh
+# 결과: benchmark/profiling/<variant>/<tag>/{nsys.nsys-rep, nsys_*.csv, cprofile.txt}, 요약은 analyze.py
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 export CUDA_VISIBLE_DEVICES=${GPU:-0}
 export PROFILE_TARGET=${PROFILE_TARGET:-e2e:ko}
+export WHISPER_VARIANT=${WHISPER_VARIANT:-large-v3}
+VTAG=${WHISPER_VARIANT#openai/whisper-}
 NSYS=${NSYS:-/opt/nvidia/nsight-systems/2023.2.3/bin/nsys}
 source ~/anaconda3/etc/profile.d/conda.sh
 
 # tag | conda env | command
 JOBS=(
-  "hf-fp16|trt|python benchmark/nndf_legacy/bench.py --backend hf"
-  "torchtrt-fp16|trt|python benchmark/nndf_legacy/bench.py --backend torchtrt"
-  "nndf-nonkv-fp16|trt|python benchmark/nndf_legacy/bench.py --backend nndf"
-  "nndf-port-kv-fp16|trt|python benchmark/nndf_legacy/bench.py --backend trtkv"
-  "nndf-port-kv-graph-fp16|trt|python benchmark/nndf_legacy/bench.py --backend trtkv2"
+  "hf-fp16|trt86|python benchmark/nndf_legacy/bench.py --backend hf"
+  "torchtrt-fp16|trt86|python benchmark/nndf_legacy/bench.py --backend torchtrt"
+  "nndf-nonkv-fp16|trt86|python benchmark/nndf_legacy/bench.py --backend nndf"
+  "nndf-port-kv-fp16|trt86|python benchmark/nndf_legacy/bench.py --backend trtkv"
+  "nndf-port-kv-graph-fp16|trt86|python benchmark/nndf_legacy/bench.py --backend trtkv2"
   "ct2-float16|ct2|python benchmark/ct2/bench.py --compute-type float16"
   "ct2-int8|ct2|python benchmark/ct2/bench.py --compute-type int8_float16"
   "trtllm-fp16|trtllm|python benchmark/trtllm/bench.py --engine fp16"
@@ -28,7 +31,7 @@ TORCHPROF_TAGS=(trtllm-fp16 trtllm-int8)
 for job in "${JOBS[@]}"; do
   IFS="|" read -r tag env cmd <<<"$job"
   [[ $# -gt 0 && " $* " != *" $tag "* ]] && continue
-  out=benchmark/profiling/$tag
+  out=benchmark/profiling/$VTAG/$tag
   mkdir -p "$out"
   conda activate "$env"
   echo "=== $tag ($env)"

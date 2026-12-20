@@ -1,0 +1,37 @@
+{
+  "model": "parakeet-tdt-0.6b-v3",
+  "repo": "nvidia/parakeet-tdt-0.6b-v3",
+  "name": "fast_gpu_asr",
+  "precision": "bf16",
+  "time": "2026-12-18T03:59:04",
+  "gpu_index": "0",
+  "nvidia_smi": "NVIDIA A100-SXM4-80GB, 733 MiB, 81920 MiB, 92 %",
+  "other_processes": [],
+  "samples": {
+    "en": {
+      "text": "mister Quilter is the apostle of the middle classes, and we are glad to welcome his gospel.",
+      "audio_sec": 5.855,
+      "e2e": {
+        "p50": 9.460619650781155,
+        "p99": 9.63241072371602,
+        "min": 9.406834840774536
+      },
+      "match_ref": true,
+      "cer_vs_ref": 0.0
+    }
+  },
+  "throughput": {
+    "batch_size": 64,
+    "n_clips": 512,
+    "audio_sec": 4104.27525,
+    "wall_sec": 2.096055021509528,
+    "rtfx": 1958.0951873315805,
+    "first_texts": [
+      "Concord returned to its place amidst the tents,",
+      "the English forwarded to the French baskets of flowers, of which they had made a plentiful provision to greet the arrival of the young princess. The French, in return, invited the English to a supper, which was to be given the next day.",
+      "Congratulations were poured in upon the Princess everywhere during her journey."
+    ]
+  },
+  "env": "conda fast_gpu_asr (fast-gpu-asr 0.3.0, tensorrt 11.5.0.63)",
+  "decoding": "transducer_greedy_search beam 1"
+}

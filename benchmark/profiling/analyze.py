@@ -1,20 +1,26 @@
-"""profiling/<tag>/ 의 nsys CSV + cProfile 결과를 요약해 PROFILE.md 로 만든다 (표준 라이브러리만 사용).
+"""profiling/<variant>/<tag>/ 의 nsys CSV + cProfile 결과를 요약해 profiling/<variant>/PROFILE.md 로 만든다 (표준 라이브러리만 사용).
 
-    python benchmark/profiling/analyze.py
+    python benchmark/profiling/analyze.py                                  # large-v3
+    WHISPER_VARIANT=large-v3-turbo python benchmark/profiling/analyze.py
 
 주의: nsys는 커널 launch마다 기록 비용이 붙어 wall 시간이 부풀려진다 (launch 수가 많을수록 더).
 그래서 판단은 GPU 커널 시간(정확), 커널 수, GPU 유휴 비율, CUDA API 호출 수 위주로 한다.
 """
 
 import csv
+import json
 import os
 import re
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+VTAG = (os.environ.get("WHISPER_VARIANT") or "large-v3").split("/")[-1].replace("whisper-", "")
+PROF_DIR = os.path.join(HERE, VTAG)
+RESULTS_DIR = os.path.join(os.path.dirname(HERE), "results", VTAG)
 TAGS = ["hf-fp16", "torchtrt-fp16", "nndf-nonkv-fp16", "nndf-port-kv-fp16", "nndf-port-kv-graph-fp16",
         "ct2-float16", "ct2-int8", "trtllm-fp16", "trtllm-int8"]
-N_TOKENS = 126  # 한국어 샘플 생성 토큰 수 (EOT 포함)
+with open(os.path.join(os.path.dirname(HERE), "data", VTAG, "reference.json"), encoding="utf-8") as _f:
+    N_TOKENS = json.load(_f)["ko"]["n_tokens"]  # 한국어 샘플 생성 토큰 수 (EOT 포함, HF FP32 기준)
 RESULT_FILE = {
     "hf-fp16": "hf_transformers-fp16", "torchtrt-fp16": "torch_compile_torch_tensorrt_enc-fp16",
     "nndf-nonkv-fp16": "nndf_trt_nonkv-fp16", "nndf-port-kv-fp16": "nndf_port_trt_kv-fp16", "nndf-port-kv-graph-fp16": "nndf_port_trt_kv_graph-fp16",
@@ -25,9 +31,7 @@ RESULT_FILE = {
 
 def bench_wall(tag):
     """프로파일러 없이 잰 KO E2E p50 (benchmark/results)."""
-    import json
-
-    p = os.path.join(os.path.dirname(HERE), "results", RESULT_FILE[tag] + ".json")
+    p = os.path.join(RESULTS_DIR, RESULT_FILE[tag] + ".json")
     if not os.path.exists(p):
         return None
     with open(p, encoding="utf-8") as f:
@@ -157,9 +161,7 @@ DEC_CATS = ["GEMM/GEMV", "attention", "TRT myelin (fused)", "norm", "softmax", "
 
 
 def bench_encoder(tag):
-    import json
-
-    p = os.path.join(os.path.dirname(HERE), "results", RESULT_FILE[tag] + ".json")
+    p = os.path.join(RESULTS_DIR, RESULT_FILE[tag] + ".json")
     if not os.path.exists(p):
         return None
     with open(p, encoding="utf-8") as f:
@@ -168,7 +170,7 @@ def bench_encoder(tag):
 
 
 def decompose(tag):
-    d = os.path.join(HERE, tag)
+    d = os.path.join(PROF_DIR, tag)
     ns = analyze_nsys(d)
     e2e = bench_wall(tag)
     if not ns or not e2e:
@@ -233,8 +235,8 @@ def gap_section():
 
 
 def main():
-    out = ["# 프로파일링 결과 (한국어 샘플 E2E 1회, 126토큰)", "",
-           "생성: `benchmark/profiling/analyze.py`. 원본: `benchmark/profiling/<tag>/` "
+    out = [f"# 프로파일링 결과: whisper-{VTAG} (한국어 샘플 E2E 1회, {N_TOKENS}토큰)", "",
+           f"생성: `benchmark/profiling/analyze.py`. 원본: `benchmark/profiling/{VTAG}/<tag>/` "
            "(`nsys.nsys-rep`는 Nsight Systems GUI로 열 수 있음, `cprofile.txt`).", "",
            "- **nsys wall**: nsys 아래에서 잰 E2E 시간. 커널 launch마다 기록 비용이 붙어 실제보다 길다 (launch가 많을수록 더 부풀려짐).",
            "- **GPU busy**: 이 구간에서 GPU 커널/복사가 실제로 돈 시간 (구간 합집합). **유휴%** = GPU가 CPU를 기다린 비율.",
@@ -246,7 +248,7 @@ def main():
                "|---|---|---|---|---|---|---|---|---|"]
     details = []
     for tag in TAGS:
-        d = os.path.join(HERE, tag)
+        d = os.path.join(PROF_DIR, tag)
         if not os.path.isdir(d):
             continue
         ns = analyze_nsys(d)
@@ -280,7 +282,7 @@ def main():
         details.append("")
 
     text = "\n".join(out + summary + [""] + gap_section() + details)
-    with open(os.path.join(HERE, "PROFILE.md"), "w", encoding="utf-8") as f:
+    with open(os.path.join(PROF_DIR, "PROFILE.md"), "w", encoding="utf-8") as f:
         f.write(text)
     print(text)
 

@@ -1,0 +1,28 @@
+{
+  "_note": "정확도는 직접 재지 않고 공개 수치를 인용한다. RTFx는 리더보드 제출자 환경(주로 1xH200) 값이라 우리 A100 측정과 직접 비교하지 않는다.",
+  "open_asr_leaderboard": {
+    "source": "https://huggingface.co/spaces/hf-audio/open_asr_leaderboard (English short-form 표, gradio /config 초기값)",
+    "version": "v1.19.1 (15-12-2026)",
+    "retrieved": "2026-12-17",
+    "metric": "Average WER (%) over 9 sets: AMI-Cleaned, Earnings22-Cleaned-AA-chunked, Gigaspeech-Cleaned, SPGISpeech, URGENT24, Voice Arena Monsoon, Voxpopuli-AA-Cleaned, Private (scripted), Private (conversational)",
+    "rows": {
+      "CohereLabs/cohere-transcribe-2.0":            {"rank": 5,  "avg_wer": 4.97, "rtfx": 8717.57},
+      "CohereLabs/cohere-transcribe-2.0-nano":       {"rank": 21, "avg_wer": 5.77, "rtfx": 20471.62},
+      "nvidia/parakeet-tdt-0.6b-v3 (fast-gpu-asr)":  {"rank": 50, "avg_wer": 6.95, "rtfx": 14319.58},
+      "nvidia/parakeet-tdt-0.6b-v3":                 {"rank": 54, "avg_wer": 7.04, "rtfx": 6321.9},
+      "openai/whisper-large-v3":                     {"rank": 67, "avg_wer": 8.24, "rtfx": 470.74},
+      "openai/whisper-large-v3-turbo":               {"rank": 72, "avg_wer": 8.75, "rtfx": 808.92}
+    }
+  },
+  "fleurs_korean": {
+    "source": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0 모델 카드의 FLEURS 표 (Cohere 자체 측정, 한국어는 CER %)",
+    "retrieved": "2026-12-17",
+    "rows": {
+      "CohereLabs/cohere-transcribe-2.0": 2.28,
+      "CohereLabs/cohere-transcribe-2.0-nano": 2.67,
+      "openai/whisper-large-v3": 2.69,
+      "nvidia/parakeet-tdt-0.6b-v3": "지원 안 함 (유럽 25개 언어)",
+      "openai/whisper-large-v3-turbo": "표에 없음"
+    }
+  }
+}

@@ -1,8 +1,12 @@
 """Whisper 추론 백엔드 비교용 공통 유틸 (python 3.8+, numpy만 필수).
 
-모든 백엔드는 data/inputs.npz 의 같은 log-mel 입력(HF WhisperProcessor로 만든 (1, 80, 3000))과
-같은 프롬프트(<|startoftranscript|><|lang|><|transcribe|><|notimestamps|>)로 greedy decoding 한다.
-정답 비교 기준은 data/reference.json (HF transformers FP32 generate 결과).
+모델은 환경 변수 WHISPER_VARIANT로 고른다: large-v3(기본) | large-v3-turbo | large-v2(이전 기록).
+모든 백엔드는 data/<tag>/inputs.npz 의 같은 log-mel 입력(HF WhisperProcessor로 만든 (1, n_mels, 3000),
+v3 계열은 128-mel, v2는 80-mel)과 같은 프롬프트(<|startoftranscript|><|lang|><|transcribe|><|notimestamps|>)로
+greedy decoding 한다. 정답 비교 기준은 data/<tag>/reference.json (HF transformers FP32 generate 결과).
+결과는 results/<tag>/에 저장한다.
+
+    WHISPER_VARIANT=large-v3-turbo python benchmark/ct2/bench.py
 """
 
 import datetime
@@ -14,12 +18,30 @@ import time
 import numpy as np
 
 BENCH_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BENCH_DIR, "data")
-RESULTS_DIR = os.path.join(BENCH_DIR, "results")
+
+VARIANTS = {
+    "large-v3": "openai/whisper-large-v3",
+    "large-v3-turbo": "openai/whisper-large-v3-turbo",
+    "large-v2": "openai/whisper-large-v2",  # 2026-10 측정 기록 (README의 이전 기록)
+}
+DEFAULT_TAG = "large-v3"
+
+
+def resolve_variant(name=None):
+    """'large-v3' / 'openai/whisper-large-v3' -> ('large-v3', 'openai/whisper-large-v3')"""
+    name = name or os.environ.get("WHISPER_VARIANT") or DEFAULT_TAG
+    tag = name.split("/")[-1].replace("whisper-", "")
+    if tag not in VARIANTS:
+        raise SystemExit(f"WHISPER_VARIANT={name!r}: {list(VARIANTS)} 중 하나")
+    return tag, VARIANTS[tag]
+
+
+TAG, VARIANT = resolve_variant()
+DATA_DIR = os.path.join(BENCH_DIR, "data", TAG)
+RESULTS_DIR = os.path.join(BENCH_DIR, "results", TAG)
 INPUTS = os.path.join(DATA_DIR, "inputs.npz")
 REFERENCE = os.path.join(DATA_DIR, "reference.json")
 
-VARIANT = "openai/whisper-large-v2"
 SAMPLES = ("en", "ko")  # en: librispeech dummy[0] (5.9s), ko: korean_news.mp4 앞 30초
 
 WARMUP = 2
@@ -27,7 +49,7 @@ ITERS = 10
 
 
 def load_inputs():
-    """{'en': {'features': (1,80,3000) float32, 'prompt': [int]}, 'ko': {...}}"""
+    """{'en': {'features': (1, n_mels, 3000) float32, 'prompt': [int]}, 'ko': {...}}"""
     d = np.load(INPUTS)
     return {s: {"features": d[f"{s}_features"], "prompt": d[f"{s}_prompt"].tolist()} for s in SAMPLES}
 
@@ -35,6 +57,28 @@ def load_inputs():
 def load_reference():
     with open(REFERENCE, encoding="utf-8") as f:
         return json.load(f)
+
+
+def generation_rules(variant=VARIANT):
+    """generation_config.json의 (suppress_tokens, begin_suppress_tokens, max_length).
+
+    large-v3 계열은 config.json의 suppress_tokens가 비어 있고(generation_config.json으로 옮겨짐),
+    large-v3-turbo의 config.json begin_suppress_tokens는 [220, 50256]으로 잘못 들어 있다.
+    또 turbo의 config.json에는 max_length가 없어서 기본값 20이 된다(자체 구현 v1/v2가 20토큰에서 멈춤).
+    transformers 4.24와 NNDF, 자체 구현 경로는 config.json을 읽으므로 이 값으로 덮어써서
+    최신 transformers generate(정답)와 같은 규칙으로 디코딩한다.
+    """
+    from huggingface_hub import hf_hub_download
+
+    with open(hf_hub_download(variant, "generation_config.json"), encoding="utf-8") as f:
+        g = json.load(f)
+    return list(g.get("suppress_tokens") or []), list(g.get("begin_suppress_tokens") or []), int(g.get("max_length") or 448)
+
+
+def apply_generation_rules(config, variant=VARIANT):
+    """WhisperConfig(또는 model.config)의 suppress 규칙과 max_length를 generation_config.json 값으로 덮어쓴다."""
+    config.suppress_tokens, config.begin_suppress_tokens, config.max_length = generation_rules(variant)
+    return config
 
 
 def _sync():
@@ -163,15 +207,22 @@ def cer(hyp, ref):
 
 
 def gpu_snapshot():
-    """측정 당시 GPU 사용 상태 (다른 프로세스와 GPU를 공유하면 수치가 흔들리므로 같이 기록)."""
+    """측정 당시 GPU 사용 상태 (다른 프로세스와 GPU를 공유하면 수치가 흔들리므로 같이 기록).
+
+    other_processes: 같은 GPU에서 돌던 이 프로세스 외 compute 프로세스. 비어 있지 않으면 공유 상태에서 잰 값이다.
+    """
     visible = os.environ.get("CUDA_VISIBLE_DEVICES", "0").split(",")[0] or "0"
+    q = ["nvidia-smi", "-i", visible, "--format=csv,noheader"]
     try:
-        out = subprocess.check_output(
-            ["nvidia-smi", "-i", visible, "--query-gpu=name,memory.used,memory.total,utilization.gpu",
-             "--format=csv,noheader"], text=True).strip()
+        out = subprocess.check_output(q + ["--query-gpu=name,memory.used,memory.total,utilization.gpu"], text=True).strip()
+        uuid = subprocess.check_output(q + ["--query-gpu=uuid"], text=True).strip()
+        apps = subprocess.check_output(["nvidia-smi", "--query-compute-apps=gpu_uuid,pid,used_memory",
+                                        "--format=csv,noheader"], text=True).strip().splitlines()
+        others = [f"pid {p.strip()} {m.strip()}" for g, p, m in (a.split(",") for a in apps if a)
+                  if g.strip() == uuid and int(p) != os.getpid()]
     except Exception as e:  # noqa: BLE001
-        out = f"n/a ({e})"
-    return {"gpu_index": visible, "nvidia_smi": out}
+        out, others = f"n/a ({e})", None
+    return {"gpu_index": visible, "nvidia_smi": out, "other_processes": others}
 
 
 def save_result(name, precision, per_sample, extra=None):

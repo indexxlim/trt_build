@@ -1,0 +1,44 @@
+{
+  "name": "hf_transformers",
+  "precision": "fp16",
+  "variant": "openai/whisper-large-v3",
+  "time": "2026-12-18T04:05:32",
+  "gpu_index": "0",
+  "nvidia_smi": "NVIDIA A100-SXM4-80GB, 9579 MiB, 81920 MiB, 0 %",
+  "other_processes": [],
+  "samples": {
+    "en": {
+      "text": " Mr. Quilter is the apostle of the middle classes, and we are glad to welcome his gospel.",
+      "n_tokens": 23,
+      "encoder": {
+        "p50": 47.59526066482067,
+        "p99": 54.29846426472068,
+        "min": 47.2008902579546
+      },
+      "e2e": {
+        "p50": 575.1464394852519,
+        "p99": 581.460046377033,
+        "min": 571.2992195039988
+      },
+      "match_hf": true,
+      "cer_vs_hf": 0.0
+    },
+    "ko": {
+      "text": " 제6호 태풍 카누는 여전히 매우 강한 세력을 유지한 채 북서진하고 있습니다. 하지만 이동 속도가 점점 느려져 거의 정체하는 모습입니다. 태풍은 동중국해에 머물다 동쪽으로 방향을 급격히 틀어 이동할 걸로 보입니다. 속도도 조금씩 빨라지며 다음 주 초중반에는 일본 규슈 남쪽 해상까지 진출하겠습니다. 세력도 크게 약화하지는 않을 전망입니다.",
+      "n_tokens": 124,
+      "encoder": {
+        "p50": 47.290426678955555,
+        "p99": 49.87354405224323,
+        "min": 47.10857570171356
+      },
+      "e2e": {
+        "p50": 2643.7246268615127,
+        "p99": 3456.425293404609,
+        "min": 2633.8069140911102
+      },
+      "match_hf": true,
+      "cer_vs_hf": 0.0
+    }
+  },
+  "env": "conda trt86 (py3.8, torch 2.0.1, TRT 8.6.1, transformers 4.24, torch-tensorrt 1.4.0)"
+}

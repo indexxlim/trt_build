@@ -1,0 +1,37 @@
+{
+  "name": "tensorrt_llm",
+  "precision": "fp16",
+  "variant": "openai/whisper-large-v3-turbo",
+  "time": "2026-12-18T04:23:58",
+  "gpu_index": "0",
+  "nvidia_smi": "NVIDIA A100-SXM4-80GB, 18207 MiB, 81920 MiB, 79 %",
+  "other_processes": [],
+  "samples": {
+    "en": {
+      "text": " Mr. Quilter is the apostle of the middle classes, and we are glad to welcome his gospel.",
+      "n_tokens": 23,
+      "encoder": null,
+      "e2e": {
+        "p50": 38.55917323380709,
+        "p99": 45.42273720726371,
+        "min": 38.38324546813965
+      },
+      "match_hf": true,
+      "cer_vs_hf": 0.0
+    },
+    "ko": {
+      "text": " 제6호 태풍 카누은 여전히 매우 강한 세력을 유지한 채 북서진하고 있습니다. 하지만 이동 속도가 점점 느려져 거의 정체하는 모습입니다. 태풍은 동중국해에 머물다 동쪽으로 방향을 급격히 틀어 이동할 걸로 보입니다. 속도도 조금씩 빨라지며 다음 주 초중반에는 일본 규슈 남쪽 해상까지 진출하겠습니다. 세력도 크게 약화하지는 않을 전망입니다.",
+      "n_tokens": 124,
+      "encoder": null,
+      "e2e": {
+        "p50": 132.68348667770624,
+        "p99": 142.42133360356092,
+        "min": 130.10369054973125
+      },
+      "match_hf": true,
+      "cer_vs_hf": 0.0
+    }
+  },
+  "env": "conda trtllm (py3.12, tensorrt_llm 1.2.1, torch 2.9.1+cu130)",
+  "suppress_tokens": "generation_config suppress_tokens as bad_words_list"
+}

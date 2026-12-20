@@ -1,12 +1,21 @@
 # nndf_legacy — HF 기준선 + 레거시 TensorRT 경로
 
-conda env `trt` (python 3.8, torch 2.0.1, TensorRT 8.6.1, transformers 4.24, torch-tensorrt 1.4.0)
+conda env `trt86` (python 3.8, torch 2.0.1, TensorRT 8.6.1, transformers 4.24, torch-tensorrt 1.4.0, safetensors 0.4.5)
 
 ```bash
-conda create -n trt python=3.8 && conda activate trt
+conda create -n trt86 python=3.8 && conda activate trt86
 pip install --prefer-binary -r benchmark/nndf_legacy/requirements.txt
-CUDA_VISIBLE_DEVICES=0 python benchmark/nndf_legacy/bench.py --backend all --precision fp16
+CUDA_VISIBLE_DEVICES=0 python benchmark/nndf_legacy/bench.py --backend all --precision fp16          # large-v3
+WHISPER_VARIANT=large-v3-turbo CUDA_VISIBLE_DEVICES=0 python benchmark/nndf_legacy/bench.py --backend all
 ```
+
+- env 이름: 2026-10에는 `trt`였다. 2026-12-14에 `trt`라는 이름이 다른 용도의 Python 3.12 env로 바뀌고 원래 env는 `trt_bak_20261214`로 남아서, 그것을 `trt86`으로 복제(`conda create -n trt86 --clone trt_bak_20261214`)하고 `safetensors`만 추가했다.
+- v3 계열을 transformers 4.24로 돌리기 위해 바꾼 것
+  - 가중치가 `model.safetensors`로만 배포되어 `safetensors`가 필요하다.
+  - `config.json`에 `suppress_tokens`가 없고(`generation_config.json`으로 옮겨짐), turbo의 `config.json` `begin_suppress_tokens`는 `[220, 50256]`으로 잘못 들어 있다. 그래서 모든 경로가 `common.apply_generation_rules`로 `generation_config.json` 값을 쓴다.
+  - 4.24의 `WhisperTokenizer`는 v3의 `added_tokens.json`을 `Wrong index found for <|0.02|>`로 거부한다. 텍스트 디코드는 `tokenizers`로 `tokenizer.json`을 직접 읽는다.
+  - NNDF 쪽(`Whisper/WhisperModelConfig.py`, `export.py`, `trt.py`)에 v3, turbo 항목과 `num_mel_bins`(128)를 넣었다.
+- 엔진과 ONNX는 `notebooks/models/<variant>/`에 만든다(`notebooks/models`는 `/raid/checkpoint/trt_build/notebooks_models`로 가는 심볼릭 링크).
 
 | backend | 내용 |
 |---|---|
@@ -16,7 +25,7 @@ CUDA_VISIBLE_DEVICES=0 python benchmark/nndf_legacy/bench.py --backend all --pre
 | `trtkv` | NNDF 흐름 자체 구현 v1: opset 17 + KV cache, 동적 shape, Python greedy 루프 (`Whisper/trt_kv.py` `WhisperTRTKV`) |
 | `trtkv2` | NNDF 흐름 자체 구현 v2: 정적 shape(고정 길이 448 KV 버퍼 + pos 마스크), GPU greedy 루프, step 하나를 CUDA graph로 replay (`WhisperTRTKVGraph`). TRT 8.6 그대로 |
 
-`nndf` 엔진은 v1 노트북(git `74f9c1c`의 `notebooks/whisper2.ipynb`)이 만든 파일을 쓰고, `trtkv`와 `trtkv2` 엔진은 없으면 여기서 export와 빌드를 한다.
+엔진이 없으면 세 경로 모두 여기서 export와 빌드를 한다. `nndf` 빌드(`build_nndf`)는 v1 노트북(git `74f9c1c`의 `notebooks/whisper2.ipynb` cell 14, 16)의 흐름을 그대로 옮긴 것이다(ONNX opset 12, CPU FP32 export, preview feature 2개).
 
 "NNDF 흐름 자체 구현"은 NNDF 노트북의 흐름과 환경을 따랐지만 코드는 새로 작성한 것이다. 원래 NNDF의 KV cache 경로(`Whisper/export.py`, `Whisper/trt.py`)는 BART/T5 코드가 섞여 export와 runner가 맞지 않아 동작하지 않았다.
 

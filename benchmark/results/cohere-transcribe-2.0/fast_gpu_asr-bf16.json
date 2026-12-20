@@ -1,0 +1,48 @@
+{
+  "model": "cohere-transcribe-2.0",
+  "repo": "CohereLabs/cohere-transcribe-2.0",
+  "name": "fast_gpu_asr",
+  "precision": "bf16",
+  "time": "2026-12-18T03:59:28",
+  "gpu_index": "0",
+  "nvidia_smi": "NVIDIA A100-SXM4-80GB, 3013 MiB, 81920 MiB, 83 %",
+  "other_processes": [],
+  "samples": {
+    "en": {
+      "text": "mister Quilter is the apostle of the middle classes and we are glad to welcome his gospel.",
+      "audio_sec": 5.855,
+      "e2e": {
+        "p50": 34.44910887628794,
+        "p99": 40.296053383499384,
+        "min": 34.26930122077465
+      },
+      "match_ref": true,
+      "cer_vs_ref": 0.0
+    },
+    "ko": {
+      "text": "제 6호 태풍 카누는 여전히 매우 강한 세력을 유지한 채 북서진하고 있습니다. 하지만 이동 속도가 점점 느려져 거의 정체하는 모습입니다. 태풍은 동중국해에 머물다 동쪽으로 방향을 급격히 틀어 이동할 것으로 보입니다. 속도도 조금씩 빨라지며 다음 주 초중반에는 일본 규슈 남쪽 해상까지 진출하겠습니다. 세력도 크게 약화하지는 않을 전망입니다. 태양 열 용량도 좋은 조건을 보이고 있습니다. 따라서 북상하면서 급격히 약화.",
+      "audio_sec": 30.0,
+      "e2e": {
+        "p50": 174.15830492973328,
+        "p99": 175.1193225570023,
+        "min": 174.1010956466198
+      },
+      "match_ref": true,
+      "cer_vs_ref": 0.0
+    }
+  },
+  "throughput": {
+    "batch_size": 64,
+    "n_clips": 512,
+    "audio_sec": 4104.27525,
+    "wall_sec": 5.250602765008807,
+    "rtfx": 781.6769680905608,
+    "first_texts": [
+      "Concord returned to its place amidst the tents.",
+      "The English forwarded to the French baskets of flowers, of which they had made a plentiful provision to greet the arrival of the young princess. The French, in return, invited the English to a supper, which was to be given the next day.",
+      "Congratulations were poured in upon the princess everywhere during her journey."
+    ]
+  },
+  "env": "conda fast_gpu_asr (fast-gpu-asr 0.3.0, tensorrt 11.5.0.63)",
+  "decoding": "greedy, transcript_mode=verbatim, FP8 없음(A100)"
+}

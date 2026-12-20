@@ -1,0 +1,6 @@
+en: 인코더 TRT FP16 vs eager FP32 |diff| mean 0.0066, max 20.12 (|출력| mean 0.503)
+en: eager FP32 인코더+디코더: 텍스트 == HF True, 21토큰, 최소 margin 0.073 (step 12, 앞 토큰 ' middle classes')
+en: TRT FP16 인코더 + eager FP32 디코더: 텍스트 == HF True, 21토큰, 최소 margin 0.068 (step 12, 앞 토큰 ' middle classes')
+ko: 인코더 TRT FP16 vs eager FP32 |diff| mean 0.0046, max 13.64 (|출력| mean 0.603)
+ko: eager FP32 인코더+디코더: 텍스트 == HF True, 125토큰, 최소 margin 0.008 (step 6, 앞 토큰 '풍')
+ko: TRT FP16 인코더 + eager FP32 디코더: 텍스트 == HF True, 125토큰, 최소 margin 0.008 (step 6, 앞 토큰 '풍')

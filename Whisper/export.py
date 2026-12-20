@@ -323,7 +323,7 @@ class WhisperDecoderConverter(ModelFileConverter):
         # Adding a device parameter to the class may help
 
         input_ids = torch.tensor([[42] * 10])
-        input_features = torch.ones(1, 80, 3000)
+        input_features = torch.ones(1, model.config.num_mel_bins, 3000)  # v2: 80, v3 계열: 128
         # Exporting the decoder requires a basic instance of the encoder
         # Create one temporarily
         simplified_encoder = WhisperEncoderTorchFile.TorchModule(model.get_encoder())
@@ -517,7 +517,7 @@ class WhisperEncoderConverter(ModelFileConverter):
             Tuple[str]: Names of generated models
         """
         # device = model.device
-        input_features = torch.ones(1, 80, 3000)
+        input_features = torch.ones(1, model.config.num_mel_bins, 3000)  # v2: 80, v3 계열: 128
         simplified_encoder = WhisperEncoderTorchFile.TorchModule(model.get_encoder())
         inputs = WhisperModelTRTConfig.get_input_dims(network_metadata)["encoder"]
         outputs = WhisperModelTRTConfig.get_output_dims(network_metadata)["encoder"]

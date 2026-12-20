@@ -1,6 +1,7 @@
-"""results/*.json -> 비교표 (markdown). 어느 env에서나 실행 가능 (표준 라이브러리만 사용).
+"""results/<variant>/*.json -> 비교표 (markdown). 어느 env에서나 실행 가능 (표준 라이브러리만 사용).
 
-    python benchmark/compare.py
+    python benchmark/compare.py                                   # large-v3
+    WHISPER_VARIANT=large-v3-turbo python benchmark/compare.py
 """
 
 import glob
@@ -8,6 +9,7 @@ import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+VTAG = (os.environ.get("WHISPER_VARIANT") or "large-v3").split("/")[-1].replace("whisper-", "")
 
 # 표에 나오는 순서와 이름
 ORDER = [
@@ -23,7 +25,7 @@ ORDER = [
 
 def main():
     results = {}
-    for p in glob.glob(os.path.join(HERE, "results", "*.json")):
+    for p in glob.glob(os.path.join(HERE, "results", VTAG, "*.json")):
         with open(p, encoding="utf-8") as f:
             r = json.load(f)
         results[(r["name"], r["precision"])] = r
@@ -46,7 +48,7 @@ def main():
 
     header = ["구분", "백엔드", "정밀도", "인코더 p50 (ms)", "E2E EN p50 (ms)", "E2E KO p50 (ms)",
               "HF FP16 대비 (EN / KO)", "텍스트 == HF", "측정 시각"]
-    lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    lines = [f"whisper-{VTAG}", "", "| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     lines += ["| " + " | ".join(r) + " |" for r in rows]
     print("\n".join(lines))
     gpus = sorted({r["nvidia_smi"] for r in results.values()})

@@ -1,0 +1,10 @@
+{
+  "en": {
+    "text": "mister Quilter is the apostle of the middle classes and we are glad to welcome his gospel.",
+    "backend": "hf_transformers-bf16"
+  },
+  "ko": {
+    "text": "제 6호 태풍 카누는 여전히 매우 강한 세력을 유지한 채 북서진하고 있습니다. 하지만 이동 속도가 점점 느려져 거의 정체하는 모습입니다. 태풍은 동중국해에 머물다 동쪽으로 방향을 급격히 틀어 이동할 것으로 보입니다. 속도도 조금씩 빨라지며 다음 주 초중반에는 일본 규슈 남쪽 해상까지 진출하겠습니다. 세력도 크게 약화하지는 않을 전망입니다. 태양 열 용량도 좋은 조건을 보이고 있습니다. 따라서 북상하면서 급격히 약화.",
+    "backend": "hf_transformers-bf16"
+  }
+}

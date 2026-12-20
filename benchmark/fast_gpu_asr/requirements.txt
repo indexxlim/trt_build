@@ -1,0 +1,14 @@
+# conda create -n fast_gpu_asr python=3.12 && conda activate fast_gpu_asr
+# pip install torch --index-url https://download.pytorch.org/whl/cpu   (fast-gpu-asr 권장: CPU torch를 먼저)
+# pip install -r benchmark/fast_gpu_asr/requirements.txt
+# Tested 2026-12-17: python 3.12, NVIDIA driver 580 (CUDA 13.0), A100
+fast-gpu-asr==0.3.0
+# 위 패키지가 끌어오는 버전 (2026-12-17 기준)
+tensorrt-cu13==11.5.0.63
+cupy-cuda13x==14.2.0
+numpy==2.5.5
+onnx==1.23.2
+onnxscript==0.7.2
+tokenizers==0.23.3
+safetensors==0.8.0
+huggingface_hub==2.7.0

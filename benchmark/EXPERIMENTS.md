@@ -1,6 +1,6 @@
 # 실험 로그
 
-whisper-large-v2 TensorRT 추론을 고치고 백엔드를 비교하면서 한 실험을 시간순으로 적었다(2026-10-18 ~ 10-24). 각 항목에 목적, 조건, 결과, 결론을 적고, 수치를 다시 낼 수 있는 스크립트를 붙였다. 최종 결과와 결론은 [README.md](README.md)에 있다.
+whisper-large-v2 TensorRT 추론을 고치고 백엔드를 비교하면서 한 실험을 시간순으로 적었다(2026-10-18 ~ 10-24). E14부터는 12-17에 large-v3 / large-v3-turbo로 옮기고 Parakeet TDT, Cohere Transcribe를 더한 기록이다. 각 항목에 목적, 조건, 결과, 결론을 적고, 수치를 다시 낼 수 있는 스크립트를 붙였다. 최종 결과와 결론은 [README.md](README.md)에 있다.
 
 장비는 A100-SXM4-80GB 8장, 드라이버 580(CUDA 13.0)이다. GPU를 다른 학습과 같이 쓴 측정은 **(GPU 공유)**로 표시했다. 최종 수치는 모두 빈 GPU에서 다시 쟀다.
 
@@ -21,6 +21,10 @@ whisper-large-v2 TensorRT 추론을 고치고 백엔드를 비교하면서 한 �
 | E11 | 10-24 | **최종 프로파일링 (빈 GPU)** + 차이 분해 | TRT-LLM 대비 차이를 인코더 / 디코더 GPU / CPU 대기로 분해 | `profiling/` |
 | E12 | 10-24 | v2 step 실측 (프로파일러 없음) | 5.38ms/step (nsys 노드 기록은 6.30, 17% 부풀림) | `experiments/v2_step_time.py` |
 | E13 | 10-24 | TRT-LLM vs 자체 구현 토큰당 비교 | 가중치 바이트와 실효 대역폭: TRT-LLM 1.01TB/s, v2는 FP32라 3.2GB/토큰 | `experiments/head_to_head.py` |
+| E14 | 12-17 | fast-gpu-asr에 Whisper 이식 | head_dim 64→128 zero padding으로 동작, HF와 EN 쉼표 1개 차이(FP16 near-tie). v2 EN 246ms로 TRT-LLM보다 느림 → 표에서 뺌 | `fast_gpu_asr/`, `experiments/fast_gpu_asr_*.py` |
+| E15 | 12-17 | large-v3 / turbo 이전 | 128-mel, vocab 51866, suppress 규칙이 generation_config로 이동, turbo max_length 누락, env `trt` 교체 등 7가지 대응 | `common.py`, 각 bench |
+| E16 | 12-17 | Parakeet TDT, Cohere Transcribe 2.0 추가 | 백엔드 출력은 기준과 같음. fast-gpu-asr가 HF 대비 지연 10배+, 처리량 5배+ | `asr_models/` |
+| E17 | 12-17 | 최종 측정 중 GPU 공유 발생 **(GPU 공유)** → 12-18 빈 GPU로 재측정 | 측정 도중 다른 학습이 같은 GPU에서 시작 → 중단, `other_processes` 기록 추가 후 빈 GPU 대기 실행. 12-18 03:54~04:24 빈 GPU 0에서 전체 재측정 | `run_when_idle.sh` |
 
 ---
 
@@ -172,6 +176,50 @@ TensorRT-LLM 빌드 설정은 batch 1, beam 1, 디코더 `max_seq_len 448`이다
   - v1은 M=1에 tensor core 타일을 써서 대역폭이 낮다.
   - TRT-LLM INT8은 역양자화 비용 때문에 읽는 양이 절반이어도 빨라지지 않는다.
 - **재현**: `python benchmark/experiments/head_to_head.py`(프로파일 CSV 필요)
+
+## E14. fast-gpu-asr에 Whisper 이식 (12-17)
+
+- **목적**: fast-gpu-asr 0.3.0(TensorRT 11 + CuPy)의 AED 디코더(8 step CUDA graph, decode attention 플러그인)가 Whisper에서도 빠른지 본다. 공식 지원 모델이 아니라 직접 export했다.
+- **방법**: 플러그인이 head_dim 128만 받아서 q/k/v를 head마다 0으로 채워 64→128로 늘리고 q에 √2를 곱했다(softmax 스케일 보정). LayerNorm은 FP32.
+- **결과 (large-v2, A100)**: 인코더 14.1ms, E2E EN 246.5ms / KO 936.8ms. FP32 eager 이식은 HF와 토큰까지 같고, FP16 엔진은 EN 쉼표 하나가 빠진다(그 자리 logit 차이 0.073, KO는 최소 0.008).
+- 느린 이유: decoder step 7.27ms 중 cross-attention decode_attention 플러그인이 43.7%다. batch 1에서는 블록이 20개만 떠서 SM을 못 채운다.
+- **결론**: TensorRT 기반이라 기존 custom TRT / TRT-LLM과 같은 계열이고 더 빠르지도 않아서 Whisper 비교표에는 넣지 않았다. 변환 코드만 `fast_gpu_asr/`에 남겼고 large-v3에서도 동작을 확인했다(EN 쉼표 같은 차이, KO 일치). 엔진(약 4~6GB)은 지웠다.
+- **재현**: `fast_gpu_asr/README.md`, `experiments/fast_gpu_asr_port_check.py`, `experiments/fast_gpu_asr_step_time.py`, 결과 `experiments/out/fast_gpu_asr_*`
+
+## E15. large-v3 / large-v3-turbo로 이전 (12-17)
+
+v2는 이제 잘 안 쓰므로 표를 v3, turbo 두 개로 바꿨다. 기존 v2 결과는 `results/large-v2/`, `profiling/large-v2/`에 그대로 둔다. 바뀐 점과 대응:
+
+1. **mel 128개**: ONNX export 더미 입력, TRT 프로파일이 80으로 고정돼 있었다 → `config.num_mel_bins`를 따른다(`Whisper/export.py`, `Whisper/trt.py`).
+2. **vocab 51866** (`<|yue|>` 추가로 `<|transcribe|>` 50360, `<|notimestamps|>` 50364): transformers 4.24의 WhisperTokenizer가 v3를 못 읽는다 → `tokenizers`로 tokenizer.json을 직접 읽는다.
+3. **suppress 규칙**: v3/turbo는 `config.json`의 suppress_tokens가 비었고(generation_config.json으로 옮겨감, 88개), turbo config의 begin_suppress는 [220, 50256]으로 틀렸다 → `common.apply_generation_rules()`가 generation_config를 읽어 덮어쓴다.
+4. **turbo max_length**: config에 없어서 기본값 20 → custom TRT v1/v2가 20토큰에서 멈췄다. generation_config의 448을 쓴다.
+5. **TensorRT-LLM**: 예제는 plain greedy라 v3 EN 앞에 `"`(토큰 1)가 붙었다 → suppress_tokens를 `bad_words_list`로 넣는다(시간 차이 118.3 vs 120.9ms로 무시할 만함). `--no-suppress`로 예제 그대로 돌릴 수 있다.
+6. **NNDF**: `process_onnx`가 입력 ONNX 폴더의 파일을 모두 지워서 decoder 처리 중 encoder ONNX가 사라졌다 → encoder/decoder 폴더를 나눴다. v3 variant 등록에 `MAX_DECODER_WORKSPACE_MB`가 빠져 있던 것도 채웠다.
+7. **conda env `trt`가 12-14에 다른 용도(py3.12)로 바뀌어 있었다**: 원래 환경은 `trt_bak_20261214`로 남아 있어서 `trt86`으로 복제하고 safetensors 0.4.5만 더했다(v3 가중치가 safetensors로만 배포). 기준 출력(reference)은 py311 env(transformers 4.55.2)로 만들었다.
+
+- NNDF non-KV large-v3 EN은 HF와 쉼표 하나가 다르다(22 vs 23토큰). E14와 같은 자리의 FP16 near-tie다. turbo와 KO는 일치.
+
+## E16. Parakeet TDT 0.6B v3, Cohere Transcribe 2.0 추가 (12-17)
+
+- **목적**: Whisper와 함께 현재 상위권 오픈 모델 두 개를 같은 오디오, 같은 GPU에서 지연·처리량으로 비교한다. 정확도는 재지 않고 공개 수치를 인용한다(`asr_models/published_accuracy.json`).
+- **조건**: 지연은 batch 1(EN 5.9초, KO 30초, Whisper 표와 같은 오디오). 처리량은 LibriSpeech test-clean 512개(1.14시간)를 batch 64로, 원래 순서대로 흘린 RTFx. Whisper 처리량도 같은 조건으로 따로 쟀다(`asr_models/whisper_throughput.py`, TRT-LLM은 batch 64 엔진을 새로 빌드).
+- **백엔드**: Parakeet = NeMo 2.6.0(fp32, bf16) / HF transformers 5.27.1 / fast-gpu-asr(bf16, TDT greedy). Cohere 2.0, Nano = HF transformers / fast-gpu-asr(bf16, A100이라 FP8 없음). Parakeet v3는 한국어를 지원하지 않아 EN만.
+- **출력 일치**: 기준(Parakeet=NeMo fp32, Cohere=HF)과 모두 같다. 예외는 Nano fast-gpu-asr KO 한 단어로, HF가 "폐양 열 용량", fast-gpu-asr가 "해양 열 용량"이다(bf16 near-tie, fast-gpu-asr 쪽이 맞는 말).
+- **관찰 (12-17 GPU 1 1차 측정, 최종 수치는 E17 재측정)**:
+  - NeMo bf16은 fp32보다 처리량이 6배 높다(RTFx 989 vs 156). fp32에서는 greedy 디코딩 대기가 batch 시간의 대부분이다.
+  - Whisper는 입력을 30초로 패딩하고 turbo도 인코더가 32층 그대로라 처리량이 인코더에 묶인다. TRT-LLM(156)과 HF(149)가 거의 같다.
+  - CTranslate2는 batch 64에서 HF보다 느리다(76). log-mel을 GPU로 옮겨도 같아서 CT2 자체 문제다.
+- **환경**: `cohere_asr`(새로 만듦, Python 3.11), `nemo`(typing_extensions가 빠져 torch import가 안 돼서 4.14.1을 채움), `fast_gpu_asr`. vLLM은 Cohere 전용 Docker 이미지(`vllm/vllm-openai:cohere-asr-v2`)로만 지원되는데 루트 디스크 여유가 61GB뿐이라 하지 않았다.
+- **재현**: `asr_models/README.md`
+
+## E17. 최종 측정 중 GPU 공유 (12-17) → 빈 GPU 재측정 (12-18)
+
+- GPU 0에서 최종 측정을 시작한 직후 같은 GPU에 다른 학습이 시작됐다. 1차 측정 끝부분(Whisper CT2/TRT-LLM 처리량, GPU 1)도 다른 학습과 겹쳤다.
+- 겹친 실행은 중단했고, 결과 json에 같은 GPU의 다른 프로세스 목록(`other_processes`)을 남기게 했다.
+- `run_when_idle.sh`가 다른 프로세스가 없는 GPU를 5분 연속 확인한 뒤 전체 측정을 다시 돌린다.
+- 12-18 03:54에 GPU 0이 비어 시작했고 04:24에 끝났다. 결과 32개 모두 `other_processes`가 비어 있다. README 표는 이 값이다.
+- 12-17 1차 값과 비교하면 대부분 몇 % 안이지만, NeMo fp32 처리량은 RTFx 156 → 316으로 크게 달랐다(fp32 greedy 디코딩 대기가 길어 흔들림이 큼). 표에는 12-18 값만 쓴다.
 
 ## 남은 일
 

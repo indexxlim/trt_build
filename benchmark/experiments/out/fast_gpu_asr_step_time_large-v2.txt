@@ -1,0 +1,18 @@
+KO 125토큰(EOT 포함), 프롬프트 4토큰도 1 step씩
+encoder            14.001 ms
+cross-K/V           2.987 ms
+decoder step 1회    7.748 ms (마지막 위치, TRT만)
+graph replay/8      7.274 ms/step (step + argmax 커널)
+
+IProfiler decoder step 합계 10.57 ms (레이어별 동기화 포함, 비율만 의미)
+   4.618 ms  43.7%  cross-attention (decode_attention 플러그인)
+   3.636 ms  34.4%  행렬곱 (myelin MatMul/Fc/linear)
+   0.917 ms   8.7%  LayerNorm (FP32) + residual
+   0.729 ms   6.9%  기타: __myl_Resh_myl#_#
+   0.665 ms   6.3%  self-attention (decode_self_attention 플러그인)
+   0.008 ms   0.1%  기타: __myl_Slic_myl#_#
+   0.000 ms   0.0%  기타: Reformatting CopyNode for Network Input write_indi
+   0.000 ms   0.0%  기타: Reformatting CopyNode for Network Input encoder_le
+   0.000 ms   0.0%  기타: __mye#_myl#_#
+   0.000 ms   0.0%  기타: exit^bb^signal^#_myl#_#
+   0.000 ms   0.0%  기타: exit^bb^wait^#_myl#_#

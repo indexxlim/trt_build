@@ -1,0 +1,37 @@
+{
+  "model": "parakeet-tdt-0.6b-v3",
+  "repo": "nvidia/parakeet-tdt-0.6b-v3",
+  "name": "nemo",
+  "precision": "fp32",
+  "time": "2026-12-18T03:55:22",
+  "gpu_index": "0",
+  "nvidia_smi": "NVIDIA A100-SXM4-80GB, 23849 MiB, 81920 MiB, 100 %",
+  "other_processes": [],
+  "samples": {
+    "en": {
+      "text": "mister Quilter is the apostle of the middle classes, and we are glad to welcome his gospel.",
+      "audio_sec": 5.855,
+      "e2e": {
+        "p50": 52.223797887563705,
+        "p99": 58.55750400573015,
+        "min": 51.60157568752766
+      },
+      "match_ref": true,
+      "cer_vs_ref": 0.0
+    }
+  },
+  "throughput": {
+    "batch_size": 64,
+    "n_clips": 512,
+    "audio_sec": 4104.27525,
+    "wall_sec": 13.001701835542917,
+    "rtfx": 315.672155992694,
+    "first_texts": [
+      "Concord returned to its place amidst the tents,",
+      "the English forwarded to the French baskets of flowers, of which they had made a plentiful provision to greet the arrival of the young princess. The French, in return, invited the English to a supper, which was to be given the next day.",
+      "Congratulations were poured in upon the Princess everywhere during her journey."
+    ]
+  },
+  "env": "conda nemo (nemo_toolkit 2.6.0, torch 2.9.1+cu128)",
+  "decoding": "greedy_batch"
+}

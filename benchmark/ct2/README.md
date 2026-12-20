@@ -7,9 +7,11 @@ conda create -n ct2 python=3.10 && conda activate ct2
 pip install -r benchmark/ct2/requirements.txt
 CUDA_VISIBLE_DEVICES=0 python benchmark/ct2/bench.py --compute-type float16
 CUDA_VISIBLE_DEVICES=0 python benchmark/ct2/bench.py --compute-type int8_float16
+WHISPER_VARIANT=large-v3-turbo CUDA_VISIBLE_DEVICES=0 python benchmark/ct2/bench.py --compute-type float16
 ```
 
-- 처음 실행할 때 `ct2-transformers-converter`로 `openai/whisper-large-v2`를 `models/whisper-large-v2-ct2-float16`에 변환한다. `compute_type`은 로드할 때 바뀐다.
+- 처음 실행할 때 `ct2-transformers-converter`로 `openai/whisper-<variant>`를 `models/whisper-<variant>-ct2-float16`에 변환한다(`models/`는 `/raid/checkpoint/trt_build/ct2_models`로 가는 심볼릭 링크). `compute_type`은 로드할 때 바뀐다.
+- converter는 v3 계열의 suppress 규칙을 `generation_config.json`에서 읽어 넣는다(`suppress_ids` 88개, `suppress_ids_begin` [220, 50257]). 그래서 turbo `config.json`의 잘못된 begin 값(50256)에 영향받지 않는다.
 - greedy 디코딩 설정은 `beam_size=1, suppress_blank=True, suppress_tokens=[-1]`이다. HF generate의 suppress 규칙과 같다.
 - `encoder` 시간은 `model.encode(..., to_cpu=True)`로 잰다.
 

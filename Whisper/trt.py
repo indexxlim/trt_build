@@ -1207,7 +1207,7 @@ class WhisperTRT(TRTInferenceCommand):
         encoder_profiles = [
             Profile().add(
                 "input_features",
-                min=(batch_size, 80, 1500),
+                min=(batch_size, hf_config.num_mel_bins, 1500),
                 opt=(batch_size, 3000),
                 max=(batch_size, 3000),
             )

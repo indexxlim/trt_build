@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-# Tested: python 3.8, NVIDIA driver 580 (CUDA 13.0), A100 / conda env `trt`
+# Tested: python 3.8, NVIDIA driver 580 (CUDA 13.0), A100 / conda env `trt86` (2026-10에는 `trt`)
 # Whisper/*.py는 transformers.generation_utils 등 구버전 API, tensorrt 8.6의 PreviewFeature를 사용하므로
 # transformers / tensorrt 버전을 올리면 깨진다.
 
@@ -25,6 +25,7 @@ transformers==4.24.0
 tokenizers==0.13.3
 huggingface-hub==0.19.4
 sentencepiece==0.2.0
+safetensors==0.4.5  # v3 계열은 model.safetensors만 배포
 
 # ONNX / TensorRT
 tensorrt==8.6.1.post1
