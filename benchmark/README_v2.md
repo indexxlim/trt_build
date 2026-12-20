@@ -63,7 +63,7 @@ whisper-large-v2, E2E p50이다. 2026-10-23 20:54~20:59에 gloss_sim GPU 큐로 
 
 ## 원인 분석: TensorRT-LLM FP16과 왜 차이 나는가
 
-[profiling/README.md](profiling/README.md)에 nsys, torch profiler, cProfile 근거가 있다. 한국어 E2E를 **인코더 / 디코더 GPU / 디코더 대기(GPU가 CPU를 기다린 시간)**로 나눠 TensorRT-LLM FP16과 비교하면 다음과 같다.
+[profiling/README.md](profiling/README_v2.md)에 nsys, torch profiler, cProfile 근거가 있다. 한국어 E2E를 **인코더 / 디코더 GPU / 디코더 대기(GPU가 CPU를 기다린 시간)**로 나눠 TensorRT-LLM FP16과 비교하면 다음과 같다.
 
 | 백엔드 | E2E (ms) | ΔE2E | Δ인코더 | Δ디코더 GPU | Δ디코더 대기 | 주원인 (근거 커널, 함수) |
 |---|---|---|---|---|---|---|
@@ -93,7 +93,7 @@ whisper-large-v2, E2E p50이다. 2026-10-23 20:54~20:59에 gloss_sim GPU 큐로 
 - **v1 vs TRT-LLM (+3.98ms/토큰)**: attention +1.07, 행렬곱 +1.07(M=1에 비효율적인 타일), CPU 대기 +1.05, fused 조각 +0.93
 - **INT8 vs FP16**: 가중치는 절반만 읽지만 weight-only 커널의 실효 대역폭이 절반(0.49TB/s)이라 행렬곱이 오히려 +0.19ms 늘었다.
 
-상세 근거와 환산 방법은 [profiling/README.md](profiling/README.md#1-1-tensorrt-llm-vs-자체-구현-v1v2-토큰당-수치-비교)에 있다.
+상세 근거와 환산 방법은 [profiling/README.md](profiling/README_v2.md#1-1-tensorrt-llm-vs-자체-구현-v1v2-토큰당-수치-비교)에 있다.
 
 ## 결론
 

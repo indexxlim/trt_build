@@ -1,0 +1,21 @@
+Total Time (ns),Num Calls,Name
+28701615,6241,cudaMemcpyAsync
+1058043,1253,cudaPointerGetAttributes
+981225,10349,cudaGetDeviceCount
+12162932,2563,cudaLaunchKernel
+1274612,294,cuLaunchKernelEx
+591,3,cudaPeekAtLastError
+3665113,9096,cudaStreamIsCapturing
+33588142,8282,cuLaunchKernel
+272515,204,cudaFuncSetAttribute
+43202,6,cudaMallocFromPoolAsync
+2241552,2798,cudaEventRecord
+2039688,2488,cudaStreamWaitEvent
+3079583,622,cudaMemcpy2DAsync
+1646181,326,cudaMemsetAsync
+45706396,10234,cudaLaunchKernelExC
+1536169,5010,cudaDeviceGetAttribute
+55784,12,cudaFuncGetAttributes
+35338,6,cudaFreeAsync
+97077367,310,cudaEventSynchronize
+5584863,6143,cudaOccupancyMaxActiveBlocksPerMultiprocessorWithFlags

@@ -115,7 +115,7 @@ def analyze_nsys(d):
 
     api_rows = sorted(api, key=lambda r: -float(r["Total Time (ns)"]))[:6]  # noqa
     return {
-        "tool": tool, "wall": wall, "busy": busy, "idle_pct": 100 * (1 - busy / wall) if wall else 0,
+        "tool": tool, "t0": t0, "t1": t1, "wall": wall, "busy": busy, "idle_pct": 100 * (1 - busy / wall) if wall else 0,
         "kernel_sum": kernel_sum, "n_kernels": n_kernels,
         "by_cat": sorted(by_cat.items(), key=lambda kv: -kv[1]),
         "top_kernels": sorted(by_kernel.items(), key=lambda kv: -kv[1][0])[:8],
@@ -152,7 +152,7 @@ DECODER_MARK = {
     "hf-fp16": r"gemv", "torchtrt-fp16": r"gemv",
     "nndf-nonkv-fp16": None,                       # 디코더 전용 커널이 따로 없음 -> 벤치 인코더 시간
     "nndf-port-kv-fp16": r"tilesize32x32",          # M=1 GEMM
-    "nndf-port-kv-graph-fp16": r"gemvx_f32",        # 경계 앞에 cross K/V 복사 + cache 초기화가 포함됨
+    "nndf-port-kv-graph-fp16": r"gemvx",            # v2 엔진은 gemvx_f32, v3는 gemvx_f16f16_f32_f32. 경계 앞에 cross K/V 복사 + cache 초기화 포함
     "ct2-float16": r"gemv", "ct2-int8": r"gemmSN|gemv",
     "trtllm-fp16": r"paged_kv|cudaCoreGemm", "trtllm-int8": r"paged_kv",  # INT8은 인코더도 weight-only GEMM
 }
@@ -175,7 +175,9 @@ def decompose(tag):
     e2e = bench_wall(tag)
     if not ns or not e2e:
         return None
-    rows = read_csv(os.path.join(d, f"{ns['tool']}_cuda_gpu_trace.csv"))
+    # E2E 구간 안의 커널만 (torchprof는 여러 번 돌린 trace에서 가운데 회차만 쓴다)
+    rows = [r for r in read_csv(os.path.join(d, f"{ns['tool']}_cuda_gpu_trace.csv"))
+            if ns["t0"] <= int(r["Start (ns)"]) <= ns["t1"]]
     pat = DECODER_MARK.get(tag)
     if pat:
         idx = next((i for i, r in enumerate(rows) if re.search(pat, r["Name"])), 0)
@@ -209,7 +211,7 @@ def gap_section():
         return []
     rows = {t: decompose(t) for t in TAGS}
     lines = [
-        "## TensorRT-LLM FP16 대비 차이 분해 (한국어 30초, 126토큰)", "",
+        f"## TensorRT-LLM FP16 대비 차이 분해 (한국어 30초, {N_TOKENS}토큰)", "",
         "E2E = 인코더 + 디코더(GPU가 일한 시간) + 디코더(GPU가 CPU를 기다린 시간). "
         "Δ는 TensorRT-LLM FP16과의 차이(ms). 디코더 GPU 시간은 프로파일러 아래에서 잰 값이라 "
         "실제 E2E보다 약간 클 수 있다(이때 대기 = 0).", "",

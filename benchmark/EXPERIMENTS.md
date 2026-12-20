@@ -25,6 +25,7 @@ whisper-large-v2 TensorRT 추론을 고치고 백엔드를 비교하면서 한 �
 | E15 | 12-17 | large-v3 / turbo 이전 | 128-mel, vocab 51866, suppress 규칙이 generation_config로 이동, turbo max_length 누락, env `trt` 교체 등 7가지 대응 | `common.py`, 각 bench |
 | E16 | 12-17 | Parakeet TDT, Cohere Transcribe 2.0 추가 | 백엔드 출력은 기준과 같음. fast-gpu-asr가 HF 대비 지연 10배+, 처리량 5배+ | `asr_models/` |
 | E17 | 12-17 | 최종 측정 중 GPU 공유 발생 **(GPU 공유)** → 12-18 빈 GPU로 재측정 | 측정 도중 다른 학습이 같은 GPU에서 시작 → 중단, `other_processes` 기록 추가 후 빈 GPU 대기 실행. 12-18 03:54~04:24 빈 GPU 0에서 전체 재측정 | `run_when_idle.sh` |
+| E18 | 12-21 | **v3 / turbo 프로파일링 (빈 GPU)** | v3: v2와 TRT-LLM의 차이는 attention(정적 448 self-attn, 블록 20 cross-attn). turbo: TRT-LLM step당 CPU 대기 + 샘플링 비용 때문에 v2가 빠름. torch profiler 짧은 실행 누락 수정 | `profiling/`, `experiments/kernel_families.py`, `experiments/v2_step_time.py` |
 
 ---
 
@@ -221,6 +222,25 @@ v2는 이제 잘 안 쓰므로 표를 v3, turbo 두 개로 바꿨다. 기존 v2 
 - 12-18 03:54에 GPU 0이 비어 시작했고 04:24에 끝났다. 결과 32개 모두 `other_processes`가 비어 있다. README 표는 이 값이다.
 - 12-17 1차 값과 비교하면 대부분 몇 % 안이지만, NeMo fp32 처리량은 RTFx 156 → 316으로 크게 달랐다(fp32 greedy 디코딩 대기가 길어 흔들림이 큼). 표에는 12-18 값만 쓴다.
 
+## E18. large-v3 / turbo 프로파일링 (12-21, 빈 GPU 0·1)
+
+- **조건**: large-v3는 GPU 0, turbo는 GPU 1(둘 다 다른 프로세스 없음)에서 백엔드 9개를 순서대로. 한국어 E2E 1회, nsys(TRT-LLM은 torch profiler) + cProfile. E2E는 12-18 최종 표 값.
+- **고친 것**:
+  1. turbo TensorRT-LLM의 torch profiler trace에 CUDA 이벤트가 하나도 없었다. 같은 스크립트로 1회 실행이면 0개, 5회 실행이면 56,785개(회당 약 11,357개)였다. 짧은 실행에서는 CUPTI가 이벤트를 넘기지 않는다. large-v3도 1회 실행은 53,033개, 반복 실행 회당 60,133개라 **끝부분 약 12%가 빠져 있었다**. 그래서 torchprof는 3회 실행하고 가운데 회차 구간만 쓰게 바꿨다(`common._profile_once`). large-v2(10-24) TRT-LLM 분석도 1회 실행이라 커널 일부가 빠졌을 수 있다(엔진을 지워 다시 확인하지 않음).
+  2. `analyze.py`의 커널 종류별 분해가 E2E 구간 밖 커널까지 셌다(반복 실행에서 3배). 구간으로 거르게 했다.
+  3. v2 디코더 경계 커널 이름이 v3 엔진에서 `gemvx_f32` → `gemvx_f16f16_f32_f32`로 바뀌어 인코더가 0ms로 잡혔다. `gemvx`로 잡게 했다.
+  4. 분해 표 제목의 토큰 수(126)가 v2 값으로 고정돼 있던 것을 reference에서 읽게 했다.
+- **v2 실제 step 시간**(CUDA event, 프로파일러 없음): large-v3 4.995ms/step·인코더 17.7ms, turbo 0.908ms/step·인코더 16.4ms (`experiments/out/v2_step_time_v3.txt`). nsys 커널 합(5.77)보다 15% 작다.
+- **v2 디코더 레이어별 시간은 못 쟀다**: TensorRT IProfiler를 붙여 봤지만 디코더 전체가 Myelin ForeignNode 하나로 묶여 레이어 2개만 보고됐다. 대신 nsys trace의 한 step 안 커널 순서(층마다 `mha_v1` 20us → GEMV → LN → GEMV → `mha_v1` 48us → ... → fc1 32x32 GEMM → fc2 GEMV)로 역할을 맞췄다.
+- **결과 (large-v3, 토큰당, 커널 합 기준)**: TRT-LLM FP16 3.66ms = 행렬곱 1.65 + `mmha` 1.09 + fused 0.69 + 샘플링 등 0.24. v2 5.77ms(실제 5.00) = 행렬곱 2.27(FP16 `gemvx` 1.30 + 32x32 GEMM 0.88 + 기타) + `mha_v1` 2.29 + fused 0.73 + KV 쓰기 0.40 + 기타 0.09.
+  - v2 self-attention `mha_v1`은 첫 10 step과 마지막 10 step이 20.2 / 20.3us로 같다. 정적 shape라 KV 448칸 전체를 매번 계산한다. TRT-LLM `mmha`는 16.5 → 17.9us로 길이에 따라 는다.
+  - v2 cross-attention `mha_v1`은 48us, grid 20(= head 수). E14의 fast-gpu-asr `decode_attention`과 같은 문제(블록이 적어 SM을 못 채움)다.
+  - large-v2 때 주원인이던 FP32 GEMV는 v3 엔진에서 사라졌다. 같은 코드·옵션인데 TensorRT가 FP16 입력 GEMV tactic을 골랐다.
+- **결과 (turbo)**: TRT-LLM FP16 GPU 0.71ms/토큰 중 샘플링 커널(0.14ms)과 기타 작은 커널이 0.20ms(28%)이고 CPU 대기가 0.23ms/토큰이다. v2는 GPU 0.82ms/토큰이지만 대기가 없어 E2E 117 vs 133ms로 앞선다.
+- **TRT-LLM suppress 비용**: 같은 GPU(2)에서 연달아 재면 suppress 있음 540.9 / 545.0ms, 없음 536.3 / 540.0ms(KO)로 약 +5ms(1%). 결과는 `experiments/out/tensorrt_llm_large-v3-fp16-nosuppress.json`.
+- **재현**: `profiling/README.md`
+
 ## 남은 일
 
-- v2의 MatMul을 FP16으로 고정하고(`OBEY_PRECISION_CONSTRAINTS`), 인코더가 cross K를 미리 전치해서 출력하게 한다. 그러면 TRT-LLM과의 차이(+1.38ms/토큰)의 약 70%가 줄어들 것으로 예상하지만, 아직 측정하지 않았다.
+- (large-v2) v2의 MatMul을 FP16으로 고정하고(`OBEY_PRECISION_CONSTRAINTS`), 인코더가 cross K를 미리 전치해서 출력하게 한다. 그러면 TRT-LLM과의 차이(+1.38ms/토큰)의 약 70%가 줄어들 것으로 예상하지만, 아직 측정하지 않았다. large-v3 엔진에서는 GEMV가 이미 FP16이다(E18).
+- (large-v3) v2 attention: self-attention을 실제 길이까지만 보게 하고(동적 길이 또는 길이 구간별 엔진), cross-attention을 key 방향으로 나눠 블록 수를 늘린다. 아직 측정하지 않았다.

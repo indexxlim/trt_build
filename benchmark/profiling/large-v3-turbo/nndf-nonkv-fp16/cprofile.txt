@@ -1,0 +1,91 @@
+# e2e:ko: wall 263.0 ms (cProfile 오버헤드 포함)
+
+## sort by tottime (함수 자체 시간)
+         36399 function calls (36018 primitive calls) in 0.263 seconds
+
+   Ordered by: internal time
+   List reduced from 107 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      127    0.157    0.001    0.162    0.001 /home/klcube/lim/trt_build/Whisper/trt.py:612(forward)
+        1    0.041    0.041    0.041    0.041 /home/klcube/lim/trt_build/Whisper/trt.py:208(forward)
+        1    0.021    0.021    0.222    0.222 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_utils.py:2085(greedy_search)
+      127    0.011    0.000    0.011    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_logits_process.py:732(__call__)
+      381    0.003    0.000    0.007    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2124(_signature_from_function)
+      127    0.002    0.000    0.002    0.000 {built-in method torch.argmax}
+      127    0.002    0.000    0.002    0.000 {built-in method torch.cat}
+      762    0.002    0.000    0.003    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2772(__init__)
+  762/381    0.002    0.000    0.012    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2218(_signature_from_callable)
+      127    0.002    0.000    0.002    0.000 {built-in method torch.rsub}
+      127    0.002    0.000    0.002    0.000 {method 'long' of 'torch._C._TensorBase' objects}
+      127    0.002    0.000    0.002    0.000 {method 'max' of 'torch._C._TensorBase' objects}
+      128    0.001    0.000    0.205    0.002 /home/klcube/lim/trt_build/archived_models/NNDF/tensorrt_utils.py:430(__call__)
+     1143    0.001    0.000    0.002    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2489(__init__)
+      127    0.001    0.000    0.001    0.000 {method 'mul' of 'torch._C._TensorBase' objects}
+      641    0.001    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/configuration_utils.py:251(__getattribute__)
+      381    0.001    0.000    0.003    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:1812(_signature_bound_method)
+      127    0.001    0.000    0.026    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_logits_process.py:80(__call__)
+      128    0.001    0.000    0.001    0.000 {method 'view' of 'torch._C._TensorBase' objects}
+      129    0.001    0.000    0.001    0.000 {method 'flatten' of 'torch._C._TensorBase' objects}
+     1143    0.001    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/utils/generic.py:267(__setattr__)
+      127    0.001    0.000    0.002    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/utils/generic.py:204(__post_init__)
+     1143    0.001    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/enum.py:313(__call__)
+      381    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:493(unwrap)
+      127    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/dataclasses.py:1022(fields)
+     1524    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2821(<genexpr>)
+      127    0.000    0.000    0.003    0.000 <string>:2(__init__)
+     3057    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+      381    0.000    0.000    0.002    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2865(replace)
+      381    0.000    0.000    0.013    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2851(from_callable)
+
+
+
+## sort by cumtime (하위 호출 포함)
+         36399 function calls (36018 primitive calls) in 0.263 seconds
+
+   Ordered by: cumulative time
+   List reduced from 107 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.263    0.263 benchmark/nndf_legacy/bench.py:196(gen)
+        1    0.021    0.021    0.222    0.222 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_utils.py:2085(greedy_search)
+      128    0.001    0.000    0.205    0.002 /home/klcube/lim/trt_build/archived_models/NNDF/tensorrt_utils.py:430(__call__)
+      127    0.157    0.001    0.162    0.001 /home/klcube/lim/trt_build/Whisper/trt.py:612(forward)
+        1    0.041    0.041    0.041    0.041 /home/klcube/lim/trt_build/Whisper/trt.py:208(forward)
+      127    0.001    0.000    0.026    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_logits_process.py:80(__call__)
+      381    0.000    0.000    0.013    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:3103(signature)
+      381    0.000    0.000    0.013    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2851(from_callable)
+  762/381    0.002    0.000    0.012    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2218(_signature_from_callable)
+      127    0.011    0.000    0.011    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_logits_process.py:732(__call__)
+      381    0.003    0.000    0.007    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2124(_signature_from_function)
+      127    0.000    0.000    0.003    0.000 <string>:2(__init__)
+      381    0.001    0.000    0.003    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:1812(_signature_bound_method)
+      762    0.002    0.000    0.003    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2772(__init__)
+     1143    0.001    0.000    0.002    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2489(__init__)
+      127    0.002    0.000    0.002    0.000 {built-in method torch.argmax}
+      127    0.002    0.000    0.002    0.000 {built-in method torch.cat}
+      127    0.001    0.000    0.002    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/utils/generic.py:204(__post_init__)
+      127    0.000    0.000    0.002    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/_tensor.py:34(wrapped)
+      127    0.000    0.000    0.002    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/_tensor.py:846(__rsub__)
+      127    0.002    0.000    0.002    0.000 {built-in method torch.rsub}
+      127    0.002    0.000    0.002    0.000 {method 'long' of 'torch._C._TensorBase' objects}
+      381    0.000    0.000    0.002    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2865(replace)
+      127    0.002    0.000    0.002    0.000 {method 'max' of 'torch._C._TensorBase' objects}
+      127    0.001    0.000    0.001    0.000 {method 'mul' of 'torch._C._TensorBase' objects}
+      641    0.001    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/configuration_utils.py:251(__getattribute__)
+     1143    0.001    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/utils/generic.py:267(__setattr__)
+     1143    0.001    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/enum.py:313(__call__)
+      128    0.001    0.000    0.001    0.000 {method 'view' of 'torch._C._TensorBase' objects}
+      129    0.001    0.000    0.001    0.000 {method 'flatten' of 'torch._C._TensorBase' objects}
+      381    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:493(unwrap)
+      127    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/dataclasses.py:1022(fields)
+     1524    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2821(<genexpr>)
+      126    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_stopping_criteria.py:111(__call__)
+      126    0.000    0.000    0.000    0.000 {built-in method builtins.any}
+      254    0.000    0.000    0.000    0.000 {built-in method builtins.all}
+      127    0.000    0.000    0.000    0.000 /home/klcube/lim/trt_build/Whisper/trt.py:833(prepare_inputs_for_generation)
+     3057    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+      252    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_stopping_criteria.py:113(<genexpr>)
+      127    0.000    0.000    0.000    0.000 {method 'to' of 'torch._C._TensorBase' objects}
+
+

@@ -51,7 +51,16 @@ Notes:
 
 - v3 and turbo keep their suppress rules in `generation_config.json`, not `config.json`. Every backend applies the same rules (`benchmark/common.py`), and TensorRT-LLM gets them as `bad_words_list`. Without that, TensorRT-LLM puts a stray `"` in front of the v3 EN output.
 - NNDF non-KV on v3 EN drops one comma, an FP16 near-tie on that token. Turbo and KO match HF.
-- The per-backend cause analysis (nsys, torch profiler, cProfile) has not been redone for v3 yet. The large-v2 analysis is in [README_v2.md](README_v2.md) and [benchmark/profiling/README.md](benchmark/profiling/README.md). v3 has the same 32-layer decoder, so the same causes are expected, but this is not re-measured.
+- Cause analysis per backend (nsys, torch profiler, cProfile, idle GPU, 2026-12-21). Full evidence is in [benchmark/profiling/README.md](benchmark/profiling/README.md):
+
+| Backend | ΔE2E vs TRT-LLM FP16 (v3 / turbo, KO) | Main cause |
+|---|---|---|
+| Custom TRT v2 | +83 ms / **−16 ms** | v3: **attention**. Static shapes make self-attention scan all 448 KV slots every step (fixed 20 µs), and the cross-attention `mha_v1` launches only 20 blocks (48 µs) vs TRT-LLM `mmha` at 17 µs. Its FP16 GEMV and zero CPU wait are better than TRT-LLM. Turbo: with 4 layers, TRT-LLM's per-step CPU wait (0.23 ms) and sampling and other small kernels (0.20 ms) outweigh v2's slower attention |
+| CTranslate2 FP16 | +228 ms / +37 ms | Unfused elementwise, LayerNorm and softmax kernels (~900/token) plus launch wait, and a 54–62 ms encoder (TRT: 15–18 ms) |
+| Custom TRT v1 | +478 ms / +41 ms | Dynamic shapes: 32x32 tensor-core GEMM tiles and long-query `mha_v2` for one query, per-step enqueue and `.item()` sync |
+| NNDF non-KV | +528 ms / +116 ms | No KV cache, so the decoder recomputes everything every step |
+| HF transformers | +2072 ms / +316 ms | Python op dispatch: the GPU waits on the CPU ~70% of the time |
+| `torch_tensorrt` encoder | +2277 ms / +456 ms | HF decoder wait plus an FP32 encoder (`aten.mm/bmm` unsupported), 198–225 ms |
 
 ### Throughput (batch 64)
 
@@ -139,7 +148,7 @@ Tested with Python 3.8 (conda env `trt`) and NVIDIA driver 580, no Docker needed
 │   ├── asr_models/     # Parakeet TDT / Cohere Transcribe (NeMo, HF, fast-gpu-asr) + Whisper throughput + Top-5
 │   ├── fast_gpu_asr/   # Whisper port onto fast-gpu-asr's decoder (record only, not in the tables)
 │   ├── results/        # <variant or model>/*.json, RESULTS.md, ASR_MODELS.md
-│   ├── profiling/      # nsys / torch profiler / cProfile per backend (large-v2/ for now)
+│   ├── profiling/      # nsys / torch profiler / cProfile per backend, per variant (large-v3/, large-v3-turbo/, large-v2/)
 │   └── experiments/    # standalone experiments behind the numbers in the docs
 ├── archived_models     # Other models (BART, GPT2, T5, NNDF)
 └── run.py             # main entry script
@@ -252,9 +261,9 @@ Other TensorRT inference examples (BART, GPT2, T5, NNDF) have been moved to `arc
 
 ## Conclusion
 
-**Whisper large-v3: TensorRT-LLM 1.2.1 is fastest, about 4.6–4.7x faster than HF transformers with identical text.** FP16 and INT8 weight-only are within 1%. Custom TRT v2 on plain TensorRT 8.6 is next (4.0x on KO).
+**Whisper large-v3: TensorRT-LLM 1.2.1 is fastest, about 4.6–4.7x faster than HF transformers with identical text.** FP16 and INT8 weight-only are within 1%. Its decoding attention kernel (`masked_multihead_attention`, which reads only the real KV length) and M=1 GEMV win. Custom TRT v2 on plain TensorRT 8.6 is next (4.0x on KO). Its attention is about 2x slower.
 
-**Whisper large-v3-turbo: Custom TRT v2 is fastest (KO 117 ms, 3.8x), ahead of TensorRT-LLM FP16 (133 ms).** With only 4 decoder layers, decoding is cheap and the encoder takes a large share. v2 has the fastest encoder (15.5 ms).
+**Whisper large-v3-turbo: Custom TRT v2 is fastest (KO 117 ms, 3.8x), ahead of TensorRT-LLM FP16 (133 ms).** With only 4 decoder layers, one token costs only ~0.7 ms of GPU time. TensorRT-LLM's fixed per-step costs then dominate: 0.23 ms of CPU wait and 0.20 ms of sampling and other small kernels per token. v2 runs its greedy loop on the GPU inside a CUDA graph, so it pays neither. On GPU kernels alone TensorRT-LLM is still faster, and both encoders take 15–16 ms.
 
 | Rank | large-v3 backend | E2E KO 30s | vs HF | large-v3-turbo backend | E2E KO 30s | vs HF |
 |---|---|---|---|---|---|---|

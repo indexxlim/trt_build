@@ -118,15 +118,19 @@ def _profile_once(fn, label):
         import torch
         from torch.profiler import ProfilerActivity, profile, record_function
 
+        # 실행이 짧으면(예: large-v3-turbo, E2E 약 130ms) CUPTI가 CUDA 이벤트를 하나도 넘기지 않는다(12-21 확인:
+        # 1회 0개, 5회 56,785개). 그래서 여러 번 돌리고 가운데 회차 구간만 남긴다(analyze.py가 이 구간으로 거른다).
+        repeat = int(os.environ.get("PROFILE_REPEAT", "3"))
         with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
-            with record_function(label):
-                fn()
-                _sync()
+            for _ in range(repeat):
+                with record_function(label):
+                    fn()
+                    _sync()
         prof.export_chrome_trace(os.path.join(out_dir, "torchprof_trace.json"))
-        kernels, rng = [], None
+        kernels, ranges = [], []
         for e in prof.events():
             if e.name == label and e.device_type == torch.autograd.DeviceType.CPU:
-                rng = (int(e.time_range.start * 1000), int(e.time_range.end * 1000))
+                ranges.append((int(e.time_range.start * 1000), int(e.time_range.end * 1000)))
             elif e.device_type == torch.autograd.DeviceType.CUDA:
                 name = e.name
                 if name.lower().startswith("memcpy") or name.lower().startswith("memset"):
@@ -139,6 +143,7 @@ def _profile_once(fn, label):
         with open(os.path.join(out_dir, "torchprof_nvtx_pushpop_trace.csv"), "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["Start (ns)", "End (ns)", "Name"])
+            rng = sorted(ranges)[len(ranges) // 2]
             w.writerow([rng[0], rng[1], label])
         with open(os.path.join(out_dir, "torchprof_cuda_api_sum.csv"), "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)

@@ -1,0 +1,64 @@
+== large-v3 trtllm-fp16: 디코더 커널 합 3.66 ms/토큰 (124토큰)
+    1.647 ms/토큰   193.0회/토큰  cudaCoreGemm (M=1)
+    1.092 ms/토큰    63.5회/토큰  mmha (디코딩용 attention)
+    0.688 ms/토큰   194.2회/토큰  myelin fused (LN, residual, 활성화)
+    0.142 ms/토큰     6.0회/토큰  샘플링 (penalty, softmax, top-k, bad words)
+    0.082 ms/토큰    25.5회/토큰  기타
+    0.012 ms/토큰     0.3회/토큰  기타 GEMM
+   mmha 1회 시간 us: 4분위 [11.5, 17.7, 22.8], 앞 10% 평균 16.5, 뒤 10% 평균 17.9
+== large-v3 trtllm-int8: 디코더 커널 합 3.80 ms/토큰 (124토큰)
+    1.723 ms/토큰   192.2회/토큰  INT8 weight-only GEMV
+    1.084 ms/토큰    63.5회/토큰  mmha (디코딩용 attention)
+    0.687 ms/토큰   194.2회/토큰  myelin fused (LN, residual, 활성화)
+    0.144 ms/토큰     6.0회/토큰  샘플링 (penalty, softmax, top-k, bad words)
+    0.084 ms/토큰    25.7회/토큰  기타
+    0.083 ms/토큰     1.0회/토큰  cudaCoreGemm (M=1)
+   mmha 1회 시간 us: 4분위 [11.5, 17.6, 22.7], 앞 10% 평균 16.4, 뒤 10% 평균 17.8
+== large-v3 nndf-port-kv-graph-fp16: 디코더 커널 합 5.77 ms/토큰 (124토큰)
+    2.285 ms/토큰    66.6회/토큰  mha_v1 (TRT MHA)
+    1.301 ms/토큰   166.5회/토큰  cuBLAS gemvx (M=1)
+    0.883 ms/토큰    66.6회/토큰  32x32 tensor GEMM
+    0.727 ms/토큰   170.1회/토큰  myelin fused (LN, residual, 활성화)
+    0.398 ms/토큰   133.1회/토큰  myelin Mov/Res (KV 쓰기, reshape)
+    0.087 ms/토큰    34.3회/토큰  기타
+    0.085 ms/토큰     1.0회/토큰  기타 GEMM
+   mha_v1 1회 시간 us: 4분위 [20.1, 40.0, 48.2], 앞 10% 평균 34.3, 뒤 10% 평균 34.3
+== large-v3 nndf-port-kv-fp16: 디코더 커널 합 5.92 ms/토큰 (124토큰)
+    1.956 ms/토큰   192.0회/토큰  32x32 tensor GEMM
+    1.780 ms/토큰    64.0회/토큰  mha_v2 (TRT MHA, 긴 query용)
+    1.186 ms/토큰   291.5회/토큰  myelin fused (LN, residual, 활성화)
+    0.505 ms/토큰    33.0회/토큰  기타 GEMM
+    0.400 ms/토큰   161.0회/토큰  myelin Mov/Res (KV 쓰기, reshape)
+    0.094 ms/토큰    39.0회/토큰  기타
+== large-v3-turbo trtllm-fp16: 디코더 커널 합 0.71 ms/토큰 (124토큰)
+    0.279 ms/토큰    25.0회/토큰  cudaCoreGemm (M=1)
+    0.143 ms/토큰     6.0회/토큰  샘플링 (penalty, softmax, top-k, bad words)
+    0.134 ms/토큰     7.9회/토큰  mmha (디코딩용 attention)
+    0.101 ms/토큰    26.0회/토큰  myelin fused (LN, residual, 활성화)
+    0.056 ms/토큰    24.1회/토큰  기타
+    0.001 ms/토큰     0.0회/토큰  기타 GEMM
+   mmha 1회 시간 us: 4분위 [11.6, 17.5, 22.0], 앞 10% 평균 16.2, 뒤 10% 평균 17.6
+== large-v3-turbo trtllm-int8: 디코더 커널 합 0.74 ms/토큰 (124토큰)
+    0.216 ms/토큰    24.0회/토큰  INT8 weight-only GEMV
+    0.146 ms/토큰     6.0회/토큰  샘플링 (penalty, softmax, top-k, bad words)
+    0.134 ms/토큰     7.9회/토큰  mmha (디코딩용 attention)
+    0.100 ms/토큰    26.0회/토큰  myelin fused (LN, residual, 활성화)
+    0.083 ms/토큰     1.0회/토큰  cudaCoreGemm (M=1)
+    0.057 ms/토큰    24.1회/토큰  기타
+   mmha 1회 시간 us: 4분위 [11.6, 17.4, 22.1], 앞 10% 평균 16.2, 뒤 10% 평균 17.6
+== large-v3-turbo nndf-port-kv-graph-fp16: 디코더 커널 합 0.89 ms/토큰 (124토큰)
+    0.277 ms/토큰     8.3회/토큰  mha_v1 (TRT MHA)
+    0.166 ms/토큰    20.8회/토큰  cuBLAS gemvx (M=1)
+    0.112 ms/토큰     8.3회/토큰  32x32 tensor GEMM
+    0.109 ms/토큰    24.9회/토큰  myelin fused (LN, residual, 활성화)
+    0.085 ms/토큰    34.3회/토큰  기타
+    0.085 ms/토큰     1.0회/토큰  기타 GEMM
+    0.052 ms/토큰    16.6회/토큰  myelin Mov/Res (KV 쓰기, reshape)
+   mha_v1 1회 시간 us: 4분위 [18.7, 33.9, 48.5], 앞 10% 평균 33.1, 뒤 10% 평균 33.2
+== large-v3-turbo nndf-port-kv-fp16: 디코더 커널 합 0.86 ms/토큰 (124토큰)
+    0.242 ms/토큰    24.0회/토큰  32x32 tensor GEMM
+    0.222 ms/토큰     8.0회/토큰  mha_v2 (TRT MHA, 긴 query용)
+    0.166 ms/토큰    39.9회/토큰  myelin fused (LN, residual, 활성화)
+    0.138 ms/토큰     5.0회/토큰  기타 GEMM
+    0.052 ms/토큰    21.0회/토큰  myelin Mov/Res (KV 쓰기, reshape)
+    0.038 ms/토큰    11.0회/토큰  기타

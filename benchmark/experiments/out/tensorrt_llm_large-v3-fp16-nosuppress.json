@@ -1,19 +1,20 @@
 {
   "name": "tensorrt_llm",
-  "precision": "fp16",
+  "precision": "fp16-nosuppress",
   "variant": "openai/whisper-large-v3",
-  "time": "2026-12-17T16:15:02",
-  "gpu_index": "0",
-  "nvidia_smi": "NVIDIA A100-SXM4-80GB, 19461 MiB, 81920 MiB, 95 %",
+  "time": "2026-12-21T02:34:53",
+  "gpu_index": "2",
+  "nvidia_smi": "NVIDIA A100-SXM4-80GB, 19461 MiB, 81920 MiB, 93 %",
+  "other_processes": [],
   "samples": {
     "en": {
       "text": " \"Mr. Quilter is the apostle of the middle classes, and we are glad to welcome his gospel.",
       "n_tokens": 24,
       "encoder": null,
       "e2e": {
-        "p50": 120.89174427092075,
-        "p99": 123.66388637572527,
-        "min": 120.19185908138752
+        "p50": 120.86424604058266,
+        "p99": 127.20567407086492,
+        "min": 120.53384073078632
       },
       "match_hf": false,
       "cer_vs_hf": 0.013888888888888888
@@ -23,13 +24,14 @@
       "n_tokens": 124,
       "encoder": null,
       "e2e": {
-        "p50": 544.7320435196161,
-        "p99": 623.5438404232264,
-        "min": 536.4375226199627
+        "p50": 536.3014452159405,
+        "p99": 543.310809135437,
+        "min": 533.2437623292208
       },
       "match_hf": true,
       "cer_vs_hf": 0.0
     }
   },
-  "env": "conda trtllm (py3.12, tensorrt_llm 1.2.1, torch 2.9.1+cu130)"
+  "env": "conda trtllm (py3.12, tensorrt_llm 1.2.1, torch 2.9.1+cu130)",
+  "suppress_tokens": "none (plain greedy)"
 }

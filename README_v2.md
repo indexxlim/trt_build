@@ -42,7 +42,7 @@ Why each backend is slower than TensorRT-LLM FP16, per profile (KO, 126 tokens):
 | HF transformers | +2164 ms | Python op dispatch: the GPU waits on the CPU for 72% of the time |
 | `torch_tensorrt` encoder | +2363 ms | Same decoder as HF. In Torch-TensorRT 1.4.0 `aten.mm/bmm` are unsupported, so encoder matmuls stay FP32 |
 
-Full breakdown with kernel and function evidence (nsys, torch profiler, cProfile): [benchmark/profiling/README.md](benchmark/profiling/README.md).
+Full breakdown with kernel and function evidence (nsys, torch profiler, cProfile): [benchmark/profiling/README.md](benchmark/profiling/README_v2.md).
 
 ## Setup
 
@@ -230,4 +230,4 @@ Other TensorRT inference examples (BART, GPT2, T5, NNDF) have been moved to `arc
 - INT8 at batch 1 was no faster: CTranslate2 INT8 was slower than FP16, and TensorRT-LLM weight-only INT8 was about the same.
 - Torch-TensorRT 1.4.0 `torch.compile` was slower than eager. `aten.mm/bmm` are unsupported, and the decoder recompiles every step.
 
-Details: [benchmark/README.md](benchmark/README_v2.md) · profiling evidence: [benchmark/profiling/README.md](benchmark/profiling/README.md)
+Details: [benchmark/README.md](benchmark/README_v2.md) · profiling evidence: [benchmark/profiling/README.md](benchmark/profiling/README_v2.md)

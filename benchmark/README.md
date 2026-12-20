@@ -40,7 +40,7 @@
 | 속도와 정확도 | 백엔드별 `bench.py`. 결과는 `results/<variant>/*.json` | `GPU=0 bash benchmark/run_all.sh` → `results/<variant>/RESULTS.md` |
 | 다른 모델과 처리량 | Parakeet / Cohere 지연·처리량, Whisper 처리량(batch 64) | `GPU=0 bash benchmark/asr_models/run_all.sh` → `results/ASR_MODELS.md` |
 | 빈 GPU 대기 실행 | 다른 프로세스가 없는 GPU를 5분 확인한 뒤 위 두 개를 연달아 | `bash benchmark/run_when_idle.sh` |
-| 프로파일링 (v3는 아직 안 함) | 한국어 E2E 1회를 nsys(TRT-LLM은 torch profiler)와 cProfile로 기록 | `GPU=0 bash benchmark/profiling/run_profile.sh` → `python benchmark/profiling/analyze.py` |
+| 프로파일링 | 한국어 E2E 1회를 nsys(TRT-LLM은 torch profiler)와 cProfile로 기록 | `WHISPER_VARIANT=large-v3 GPU=0 bash benchmark/profiling/run_profile.sh` → `python benchmark/profiling/analyze.py` → `profiling/<variant>/PROFILE.md` |
 | 개별 실험 | LayerNorm FP16 overflow, Torch-TensorRT 미지원 op와 재컴파일, v1/v2 정확도 검증, v2 step 실측, 토큰당 비교 | [experiments/](experiments/) |
 
 모든 실험의 목적, 조건, 결과, 버린 측정과 그 이유는 [EXPERIMENTS.md](EXPERIMENTS.md)에 시간순으로 기록했다.
@@ -103,13 +103,25 @@ Whisper는 입력을 30초로 패딩하고 turbo도 인코더는 32층 그대로
 | cohere-transcribe-2.0 | fast-gpu-asr BF16 | 34.4 | 174.2 | 781.7 | 지연 10.7 / 11.3배, 처리량 4.4배 |
 | cohere-transcribe-2.0-nano | fast-gpu-asr BF16 | 17.0 | 89.2 | 2,085.2 | 지연 14.0 / 16.7배, 처리량 7.1배 |
 
-## 원인 분석
+## 원인 분석: TensorRT-LLM FP16과 왜 차이 나는가
 
-v3 프로파일링은 아직 다시 하지 않았다. large-v2 기준 분석(TensorRT-LLM과의 차이를 인코더 / 디코더 GPU / CPU 대기 / 커널 종류로 분해)은 [README_v2.md](README_v2.md#원인-분석-tensorrt-llm-fp16과-왜-차이-나는가)와 [profiling/README.md](profiling/README.md)에 있다. v3도 디코더는 32층으로 같아서 같은 원인일 것으로 보지만 재측정 전이다.
+한국어 샘플 E2E 1회를 nsys(TRT-LLM은 torch profiler)와 cProfile로 기록해 인코더 / 디코더 GPU / 디코더 대기(GPU가 CPU를 기다린 시간)로 나눴다(12-21, 빈 GPU). 커널 단위 근거와 표 전체는 [profiling/README.md](profiling/README.md).
+
+| 백엔드 | large-v3 ΔE2E | 주원인 | turbo ΔE2E | 주원인 |
+|---|---|---|---|---|
+| 자체 구현 v2 | +83ms | **attention**: self-attention이 정적 448칸 전체를 매 step 계산(20us 고정), cross-attention `mha_v1`이 블록 20개로 48us. TRT-LLM `mmha`는 평균 17us. 행렬곱(FP16 `gemvx`)과 CPU 대기(0)는 v2가 낫다 | **−16ms** | 디코더 4층이라 토큰당 GPU가 짧아서 TRT-LLM의 step당 CPU 대기(0.23ms)와 샘플링 등 작은 커널(0.20ms)이 더 크다. v2는 CUDA graph + GPU 루프라 둘 다 거의 없다 |
+| CTranslate2 FP16 | +228ms | elementwise, LayerNorm, softmax가 따로 도는 커널(904개/토큰) + launch 대기 + 인코더 62ms | +37ms | 인코더 54ms (디코더 GPU는 가장 짧음) |
+| 자체 구현 v1 | +478ms | 동적 shape: 32x32 tensor GEMM, 긴 query용 `mha_v2`, step마다 enqueue와 `.item()` 동기화 | +41ms | 같음 |
+| NNDF non-KV | +528ms | KV cache 없이 매 step 전체 재계산 | +116ms | 같음 |
+| HF transformers | +2072ms | Python op dispatch: GPU가 72% 시간 동안 CPU를 기다림 | +316ms | 같음 (70%) |
+| `torch_tensorrt` 인코더 | +2277ms | HF와 같은 대기 + `mm/bmm` 미지원으로 FP32 인코더 225ms | +456ms | 같음 (인코더 198ms) |
+
+- large-v2 분석과 달라진 점: v2 디코더 행렬곱이 large-v2에서는 FP32(`gemvx_f32`)로 돌았지만, v3 엔진에서는 TensorRT가 FP16 입력 GEMV를 골라 주원인이 attention으로 바뀌었다.
+- TRT-LLM INT8은 weight-only GEMV가 FP16보다 느리고(1.72 vs 1.65ms/토큰) 대기가 약간 짧아 E2E가 비슷하다.
 
 ## 결론
 
-- **large-v3는 TensorRT-LLM이 가장 빠르다.** HF 대비 4.6~4.7배이고 텍스트가 같다. FP16과 INT8 weight-only 차이는 1% 안이다. 다음은 TRT 8.6 자체 구현 v2(KO 4.0배), CTranslate2 FP16(3.3배) 순.
-- **large-v3-turbo는 자체 구현 v2가 가장 빠르다**(KO 117ms, 3.8배). TensorRT-LLM FP16은 133ms다. 디코더가 4층이라 디코딩 비중이 작고 인코더 비중이 커지는데, v2 인코더가 15.5ms로 가장 빠르다.
+- **large-v3는 TensorRT-LLM이 가장 빠르다.** HF 대비 4.6~4.7배이고 텍스트가 같다. FP16과 INT8 weight-only 차이는 1% 안이다. 디코딩용 attention(`mmha`, 실제 길이만 계산)과 M=1 GEMV 덕분이다. 다음은 TRT 8.6 자체 구현 v2(KO 4.0배, attention이 2배 느림), CTranslate2 FP16(3.3배) 순.
+- **large-v3-turbo는 자체 구현 v2가 가장 빠르다**(KO 117ms, 3.8배). TensorRT-LLM FP16은 133ms다. 디코더가 4층이라 토큰당 GPU 시간이 0.7ms 정도로 짧고, 그러면 TRT-LLM의 step당 CPU 대기(0.23ms)와 샘플링 등 작은 커널(0.20ms)이 크게 보인다. v2는 CUDA graph + GPU greedy 루프라 이 비용이 거의 없다. GPU 커널만 보면 TRT-LLM이 더 빠르고, 인코더는 둘 다 15~16ms다.
 - **batch 1에서 INT8은 이득이 거의 없었다**(CT2는 오히려 느리고, TRT-LLM은 v3에서 FP16과 1% 안, turbo에서 2~8% 느림). **Torch-TensorRT 1.4.0 `torch.compile`은 오히려 느렸다**(`mm/bmm` 미지원, 디코더 재컴파일).
 - **Whisper가 꼭 필요하지 않으면** Parakeet TDT v3(영어·유럽어)나 Cohere Transcribe 2.0(한국어 포함 14개 언어)를 fast-gpu-asr로 돌리는 쪽이 공개 영어 WER도 낮고, batch 1 지연은 large-v3 최고 백엔드보다 3~13배 짧고, 처리량은 4~10배 높다.

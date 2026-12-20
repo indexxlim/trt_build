@@ -1,0 +1,91 @@
+# e2e:ko: wall 655.0 ms (cProfile 오버헤드 포함)
+
+## sort by tottime (함수 자체 시간)
+         6414 function calls in 0.655 seconds
+
+   Ordered by: internal time
+   List reduced from 76 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      127    0.617    0.005    0.617    0.005 {function Event.synchronize at 0x7fd8fd1c7310}
+      133    0.018    0.000    0.018    0.000 {method 'copy_' of 'torch._C._TensorBase' objects}
+        1    0.010    0.010    0.010    0.010 {function Stream.synchronize at 0x7fd9026f0c10}
+      129    0.004    0.000    0.004    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/graphs.py:81(replay)
+        1    0.002    0.002    0.655    0.655 /home/klcube/lim/trt_build/Whisper/trt_kv.py:550(generate)
+        1    0.001    0.001    0.001    0.001 /home/klcube/lim/trt_build/Whisper/trt_kv.py:281(__call__)
+      131    0.000    0.000    0.003    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:704(current_stream)
+      133    0.000    0.000    0.002    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/_utils.py:7(_get_device_index)
+      129    0.000    0.000    0.000    0.000 {function Event.record at 0x7fd8fd1c70d0}
+      131    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/streams.py:31(__new__)
+      133    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/_utils.py:692(_get_device_index)
+      129    0.000    0.000    0.003    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/streams.py:173(record)
+      134    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/os.py:670(__getitem__)
+      131    0.000    0.000    0.000    0.000 {built-in method __new__ of type object at 0x70d560}
+      134    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:94(is_available)
+      133    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/_utils.py:656(_get_device_attr)
+     1065    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+      134    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/_collections_abc.py:657(get)
+      265    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:219(_lazy_init)
+      265    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:176(is_initialized)
+      133    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:672(current_device)
+      134    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:91(_nvml_based_avail)
+      134    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/os.py:748(encode)
+      127    0.000    0.000    0.617    0.005 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/streams.py:210(synchronize)
+      133    0.000    0.000    0.000    0.000 {built-in method torch._C._cuda_getDevice}
+      133    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/_utils.py:666(_get_current_device_index)
+        1    0.000    0.000    0.000    0.000 {method 'tolist' of 'torch._C._TensorBase' objects}
+      131    0.000    0.000    0.000    0.000 {built-in method torch._C._cuda_getCurrentStream}
+      134    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/os.py:766(getenv)
+      133    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/_utils.py:647(_get_available_device_type)
+
+
+
+## sort by cumtime (하위 호출 포함)
+         6414 function calls in 0.655 seconds
+
+   Ordered by: cumulative time
+   List reduced from 76 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.655    0.655 benchmark/nndf_legacy/bench.py:262(<lambda>)
+        1    0.000    0.000    0.655    0.655 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/utils/_contextlib.py:112(decorate_context)
+        1    0.002    0.002    0.655    0.655 /home/klcube/lim/trt_build/Whisper/trt_kv.py:550(generate)
+      127    0.000    0.000    0.617    0.005 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/streams.py:210(synchronize)
+      127    0.617    0.005    0.617    0.005 {function Event.synchronize at 0x7fd8fd1c7310}
+      133    0.018    0.000    0.018    0.000 {method 'copy_' of 'torch._C._TensorBase' objects}
+        1    0.000    0.000    0.017    0.017 /home/klcube/lim/trt_build/Whisper/trt_kv.py:534(_reset)
+        1    0.000    0.000    0.010    0.010 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/streams.py:92(synchronize)
+        1    0.010    0.010    0.010    0.010 {function Stream.synchronize at 0x7fd9026f0c10}
+      129    0.004    0.000    0.004    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/graphs.py:81(replay)
+      129    0.000    0.000    0.003    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/streams.py:173(record)
+      131    0.000    0.000    0.003    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:704(current_stream)
+      133    0.000    0.000    0.002    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/_utils.py:7(_get_device_index)
+      133    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/_utils.py:692(_get_device_index)
+        1    0.000    0.000    0.001    0.001 /home/klcube/lim/trt_build/Whisper/trt_kv.py:547(encode)
+        1    0.001    0.001    0.001    0.001 /home/klcube/lim/trt_build/Whisper/trt_kv.py:281(__call__)
+      133    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/_utils.py:666(_get_current_device_index)
+      133    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/_utils.py:656(_get_device_attr)
+      133    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/_utils.py:647(_get_available_device_type)
+      134    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:94(is_available)
+      134    0.000    0.000    0.001    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:91(_nvml_based_avail)
+      134    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/os.py:766(getenv)
+      134    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/_collections_abc.py:657(get)
+      131    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/streams.py:31(__new__)
+      133    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/_utils.py:668(<lambda>)
+      134    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/os.py:670(__getitem__)
+      133    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:672(current_device)
+      265    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:219(_lazy_init)
+      129    0.000    0.000    0.000    0.000 {function Event.record at 0x7fd8fd1c70d0}
+      131    0.000    0.000    0.000    0.000 {built-in method __new__ of type object at 0x70d560}
+      265    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:176(is_initialized)
+      134    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/os.py:748(encode)
+     1065    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+      134    0.000    0.000    0.000    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/cuda/__init__.py:87(_is_compiled)
+      133    0.000    0.000    0.000    0.000 {built-in method torch._C._cuda_getDevice}
+        1    0.000    0.000    0.000    0.000 {method 'tolist' of 'torch._C._TensorBase' objects}
+      131    0.000    0.000    0.000    0.000 {built-in method torch._C._cuda_getCurrentStream}
+        1    0.000    0.000    0.000    0.000 /home/klcube/lim/trt_build/benchmark/common.py:84(_sync)
+      265    0.000    0.000    0.000    0.000 {built-in method torch._C._cuda_isInBadFork}
+        6    0.000    0.000    0.000    0.000 {method 'zero_' of 'torch._C._TensorBase' objects}
+
+

@@ -1,0 +1,91 @@
+# e2e:ko: wall 479.8 ms (cProfile 오버헤드 포함)
+
+## sort by tottime (함수 자체 시간)
+         158230 function calls (148584 primitive calls) in 0.479 seconds
+
+   Ordered by: internal time
+   List reduced from 198 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     4391    0.115    0.000    0.115    0.000 {built-in method torch._C._nn.linear}
+     1048    0.039    0.000    0.230    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:143(forward)
+     2096    0.031    0.000    0.031    0.000 {built-in method torch.bmm}
+      508    0.031    0.000    0.343    0.001 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:354(forward)
+     1716    0.030    0.000    0.030    0.000 {built-in method torch.layer_norm}
+       32    0.025    0.001    0.045    0.001 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:275(forward)
+     6455    0.017    0.000    0.017    0.000 {method 'view' of 'torch._C._TensorBase' objects}
+ 8873/128    0.016    0.000    0.425    0.003 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/modules/module.py:1494(_call_impl)
+        1    0.016    0.016    0.433    0.433 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_utils.py:2085(greedy_search)
+     1135    0.015    0.000    0.015    0.000 {built-in method torch.cat}
+      127    0.011    0.000    0.011    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_logits_process.py:732(__call__)
+     1048    0.010    0.000    0.010    0.000 {method 'softmax' of 'torch._C._TensorBase' objects}
+    20810    0.010    0.000    0.010    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/modules/module.py:1601(__getattr__)
+     4232    0.009    0.000    0.009    0.000 {method 'transpose' of 'torch._C._TensorBase' objects}
+     3304    0.008    0.000    0.014    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/functional.py:1235(dropout)
+     4391    0.006    0.000    0.123    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/modules/linear.py:113(forward)
+      542    0.006    0.000    0.006    0.000 {built-in method torch._C._nn.gelu}
+      127    0.006    0.000    0.363    0.003 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:766(forward)
+     8873    0.006    0.000    0.006    0.000 {built-in method torch._C._get_tracing_state}
+     1048    0.005    0.000    0.005    0.000 {method 'reshape' of 'torch._C._TensorBase' objects}
+     3304    0.004    0.000    0.004    0.000 {built-in method torch.dropout}
+     2136    0.003    0.000    0.017    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:139(_shape)
+     1716    0.003    0.000    0.038    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/modules/normalization.py:189(forward)
+      127    0.003    0.000    0.003    0.000 {built-in method torch.embedding}
+     1716    0.003    0.000    0.034    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/functional.py:2500(layer_norm)
+     4446    0.003    0.000    0.003    0.000 {method 'size' of 'torch._C._TensorBase' objects}
+      384    0.003    0.000    0.007    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2124(_signature_from_function)
+      127    0.002    0.000    0.002    0.000 {built-in method torch.argmax}
+     2136    0.002    0.000    0.002    0.000 {method 'contiguous' of 'torch._C._TensorBase' objects}
+      768    0.002    0.000    0.003    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2772(__init__)
+
+
+
+## sort by cumtime (하위 호출 포함)
+         158230 function calls (148584 primitive calls) in 0.479 seconds
+
+   Ordered by: cumulative time
+   List reduced from 198 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.480    0.480 benchmark/nndf_legacy/bench.py:58(gen)
+        1    0.000    0.000    0.480    0.480 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/utils/_contextlib.py:112(decorate_context)
+        1    0.000    0.000    0.480    0.480 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_utils.py:969(generate)
+        1    0.016    0.016    0.433    0.433 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_utils.py:2085(greedy_search)
+ 8873/128    0.016    0.000    0.425    0.003 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/modules/module.py:1494(_call_impl)
+      127    0.001    0.000    0.378    0.003 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:1136(forward)
+      127    0.001    0.000    0.368    0.003 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:1000(forward)
+      127    0.006    0.000    0.363    0.003 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:766(forward)
+      508    0.031    0.000    0.343    0.001 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:354(forward)
+     1048    0.039    0.000    0.230    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:143(forward)
+     4391    0.006    0.000    0.123    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/modules/linear.py:113(forward)
+     4391    0.115    0.000    0.115    0.000 {built-in method torch._C._nn.linear}
+        1    0.000    0.000    0.046    0.046 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_utils.py:565(_prepare_encoder_decoder_kwargs_for_generation)
+        1    0.000    0.000    0.046    0.046 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:610(forward)
+       32    0.025    0.001    0.045    0.001 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:275(forward)
+     1716    0.003    0.000    0.038    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/modules/normalization.py:189(forward)
+     1716    0.003    0.000    0.034    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/functional.py:2500(layer_norm)
+     2096    0.031    0.000    0.031    0.000 {built-in method torch.bmm}
+     1716    0.030    0.000    0.030    0.000 {built-in method torch.layer_norm}
+      127    0.001    0.000    0.025    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_logits_process.py:80(__call__)
+     6455    0.017    0.000    0.017    0.000 {method 'view' of 'torch._C._TensorBase' objects}
+     2136    0.003    0.000    0.017    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/models/whisper/modeling_whisper.py:139(_shape)
+     1135    0.015    0.000    0.015    0.000 {built-in method torch.cat}
+     3304    0.008    0.000    0.014    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/functional.py:1235(dropout)
+      384    0.000    0.000    0.013    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:3103(signature)
+      384    0.000    0.000    0.013    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2851(from_callable)
+  768/384    0.002    0.000    0.013    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2218(_signature_from_callable)
+     1048    0.001    0.000    0.011    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/functional.py:1813(softmax)
+      127    0.011    0.000    0.011    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/generation_logits_process.py:732(__call__)
+     1048    0.010    0.000    0.010    0.000 {method 'softmax' of 'torch._C._TensorBase' objects}
+    20810    0.010    0.000    0.010    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/modules/module.py:1601(__getattr__)
+     4232    0.009    0.000    0.009    0.000 {method 'transpose' of 'torch._C._TensorBase' objects}
+      384    0.003    0.000    0.007    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/inspect.py:2124(_signature_from_function)
+      540    0.000    0.000    0.006    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/activations.py:56(forward)
+      542    0.006    0.000    0.006    0.000 {built-in method torch._C._nn.gelu}
+     8873    0.006    0.000    0.006    0.000 {built-in method torch._C._get_tracing_state}
+      382    0.002    0.000    0.005    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/transformers/utils/generic.py:204(__post_init__)
+     1048    0.005    0.000    0.005    0.000 {method 'reshape' of 'torch._C._TensorBase' objects}
+     3304    0.004    0.000    0.004    0.000 {built-in method torch.dropout}
+      127    0.000    0.000    0.003    0.000 /home/klcube/anaconda3/envs/trt86/lib/python3.8/site-packages/torch/nn/modules/sparse.py:161(forward)
+
+
